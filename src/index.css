@@ -1,0 +1,149 @@
+:root {
+  --font-sans: 'Nunito', 'Segoe UI', system-ui, -apple-system, sans-serif;
+
+  --canvas: #f8f2e8;
+  --surface: #fffdf9;
+  --surface-soft: #f3ece0;
+  --ink: #1e2420;
+  --ink-muted: #525d55;
+  --border-soft: #e3d9c8;
+
+  --radius-card: 28px;
+  --radius-inner: 20px;
+  --radius-control: 16px;
+  --radius-pill: 999px;
+
+  --space-1: 6px;
+  --space-2: 12px;
+  --space-3: 18px;
+  --space-4: 24px;
+  --space-5: 32px;
+
+  --shadow-card: 0 18px 44px rgba(38, 30, 20, 0.08);
+  --shadow-soft: 0 8px 20px rgba(38, 30, 20, 0.06);
+
+  /* Profile palettes */
+  --child-bg: #dff2d8;
+  --child-surface: #f4fbf1;
+  --child-tint: #cbe9c0;
+  --child-accent: #27733a;
+  --child-border: #9bd19b;
+
+  --teen-bg: #fbe2d2;
+  --teen-surface: #fff7f1;
+  --teen-tint: #f6c9ae;
+  --teen-accent: #b84928;
+  --teen-border: #e7a786;
+
+  --adult-bg: #dfedf7;
+  --adult-surface: #f5fafd;
+  --adult-tint: #c5dfef;
+  --adult-accent: #225e82;
+  --adult-border: #97c1dc;
+
+  --accent: #243b4a;
+  --accent-contrast: #ffffff;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  background: var(--canvas);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+#root {
+  min-height: 100dvh;
+  width: 100%;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+img {
+  display: block;
+  max-width: 100%;
+}
+
+.glas-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 11px 20px;
+  border-radius: var(--radius-control);
+  border: 2px solid var(--accent);
+  background: var(--accent);
+  color: var(--accent-contrast);
+  font: inherit;
+  font-weight: 700;
+  line-height: 1.2;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform 0.12s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+}
+
+.glas-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-soft);
+}
+
+.glas-btn:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.glas-btn:disabled {
+  opacity: 0.52;
+  cursor: default;
+}
+
+.glas-btn:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+
+.glas-btn-secondary {
+  background: var(--surface);
+  color: var(--accent);
+  border-color: var(--border-soft);
+}
+
+.glas-btn-outline {
+  background: transparent;
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.glas-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: var(--radius-pill);
+  font-size: 0.82rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+.glas-pill-sim {
+  background: #fde9c4;
+  border: 1px solid #d5912e;
+  color: #6b3d00;
+}

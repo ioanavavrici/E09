@@ -1,0 +1,184 @@
+.glas-welcome {
+  min-height: 100dvh;
+  padding: clamp(16px, 3vw, 32px);
+  display: grid;
+  place-items: center;
+  background:
+    radial-gradient(circle at 50% 0%, #fffdf9 0%, var(--canvas) 62%);
+}
+
+.glas-welcome[data-profile='child'] {
+  --accent: var(--child-accent);
+  background: radial-gradient(circle at 50% 0%, var(--child-surface) 0%, var(--child-bg) 75%);
+}
+
+.glas-welcome[data-profile='teen'] {
+  --accent: var(--teen-accent);
+  background: radial-gradient(circle at 50% 0%, var(--teen-surface) 0%, var(--teen-bg) 75%);
+}
+
+.glas-welcome[data-profile='adult'] {
+  --accent: var(--adult-accent);
+  background: radial-gradient(circle at 50% 0%, var(--adult-surface) 0%, var(--adult-bg) 75%);
+}
+
+.glas-welcome-shell {
+  width: min(100%, 960px);
+  padding: clamp(20px, 4vw, 40px);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  border: 1px solid var(--border-soft);
+  box-shadow: var(--shadow-card);
+  text-align: center;
+}
+
+.glas-hero {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+}
+
+.glas-mascot-stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  padding: 12px 24px 4px;
+  border-radius: 36px;
+  background: radial-gradient(circle, #efe5d5 0%, rgba(248, 242, 232, 0) 72%);
+}
+
+.glas-rover-hero {
+  width: clamp(160px, 28vw, 240px);
+  height: auto;
+  filter: drop-shadow(0 14px 16px rgba(38, 30, 20, 0.16));
+}
+
+.glas-hero-tag {
+  background: #e4f5f2;
+  border: 1px solid #96d6cc;
+  color: #155950;
+}
+
+.glas-hero h1 {
+  font-size: clamp(2rem, 5vw, 3rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+
+.glas-hero-subtitle {
+  max-width: 52ch;
+  color: var(--ink-muted);
+  font-size: clamp(1rem, 2.2vw, 1.15rem);
+}
+
+.glas-proposal-banner {
+  margin: 0 auto var(--space-4);
+  padding: var(--space-3);
+  max-width: 580px;
+  border-radius: var(--radius-inner);
+  background: var(--surface-soft);
+  border: 1px solid var(--border-soft);
+  display: grid;
+  gap: var(--space-2);
+  justify-items: center;
+}
+
+.glas-proposal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
+}
+
+.glas-profile-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-3);
+  text-align: left;
+}
+
+@media (min-width: 720px) {
+  .glas-profile-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.glas-profile-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--radius-card);
+  border: 2px solid transparent;
+  box-shadow: var(--shadow-soft);
+}
+
+.glas-profile-card[data-card-profile='child'] {
+  background: var(--child-bg);
+  border-color: var(--child-border);
+  --card-accent: var(--child-accent);
+}
+
+.glas-profile-card[data-card-profile='teen'] {
+  background: var(--teen-bg);
+  border-color: var(--teen-border);
+  --card-accent: var(--teen-accent);
+}
+
+.glas-profile-card[data-card-profile='adult'] {
+  background: var(--adult-bg);
+  border-color: var(--adult-border);
+  --card-accent: var(--adult-accent);
+}
+
+.glas-profile-card[data-selected='true'] {
+  box-shadow: 0 0 0 3px var(--card-accent), var(--shadow-soft);
+}
+
+.glas-profile-top {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.glas-profile-badge {
+  align-self: start;
+  width: fit-content;
+  background: rgba(255, 255, 255, 0.78);
+  color: var(--card-accent);
+  border: 1px solid rgba(0, 0, 0, 0.08);
+}
+
+.glas-profile-card h2 {
+  font-size: 1.4rem;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.glas-profile-card p {
+  color: var(--ink);
+  font-size: 0.96rem;
+}
+
+.glas-profile-cta {
+  width: 100%;
+  background: var(--card-accent);
+  border-color: var(--card-accent);
+}
+
+.glas-welcome-footer {
+  margin-top: var(--space-4);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+}
+
+.glas-status-note {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--ink-muted);
+}
