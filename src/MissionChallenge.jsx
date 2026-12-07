@@ -1,317 +1,471 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
 const roverImage = `${import.meta.env.BASE_URL}glas-rover.png`
 
-const challenges = {
-  child: {
-    variant: 'child',
-    badge: 'Joc de descoperire · Copil',
-    title: 'Găsește secretele Vasului Cucuteni!',
-    intro: 'Bravo, ai ajuns lângă vas! Alege cardul potrivit pentru fiecare întrebare:',
-    steps: [
-      {
-        id: 'material',
-        label: 'Provocarea 1 din 2',
-        question: 'Din ce au modelat meșterii acest vas?',
-        options: [
-          {
-            id: 'clay',
-            icon: '🏺',
-            title: 'Lut ars în cuptor',
-            detail: 'Pământ modelat cu mâna și întărit la foc',
-            correct: true,
-          },
-          {
-            id: 'glass',
-            icon: '🪟',
-            title: 'Sticlă topită',
-            detail: 'Material transparent modern',
-            correct: false,
-          },
-          {
-            id: 'metal',
-            icon: '⚙️',
-            title: 'Fier forjat',
-            detail: 'Metal greu bătut cu ciocanul',
-            correct: false,
-          },
-        ],
-        hint: 'Gândește-te la pământul moale care se întărește la foc.',
-      },
-      {
-        id: 'pattern',
-        label: 'Provocarea 2 din 2',
-        question: 'Ce semn special se repetă pe corpul vasului?',
-        options: [
-          {
-            id: 'spiral',
-            icon: '🌀',
-            title: 'Spirala continuă',
-            detail: 'Același simbol pe care îl poartă și GLAS',
-            correct: true,
-          },
-          {
-            id: 'star',
-            icon: '⭐',
-            title: 'Stele cu 5 colțuri',
-            detail: 'Forme geometrice ascuțite',
-            correct: false,
-          },
-          {
-            id: 'grid',
-            icon: '♟️',
-            title: 'Pătrate de șah',
-            detail: 'Carouri alb-negru',
-            correct: false,
-          },
-        ],
-        hint: 'Uită-te pe lateralul roverului GLAS — poartă același simbol!',
-      },
-    ],
-    rewardStatus: 'Misiune completă',
-    rewardTitle: 'Ai câștigat Insigna Spirala Cucuteni!',
-    rewardText: 'Ai descoperit atât materialul, cât și simbolul vasului. GLAS te felicită!',
-  },
-  teen: {
-    variant: 'teen',
-    badge: 'Dosar #01 · Adolescent',
-    title: 'Dosar de investigație: Atelierul Cucuteni',
-    intro: 'Ești la fața locului. Analizează indiciile și alege concluzia corectă pentru a închide dosarul:',
-    clues: [
-      'Indiciu A: Culorile (alb, roșu, brun-negru) nu s-au șters după mii de ani.',
-      'Indiciu B: Cultura Cucuteni este preistorică (neolitic/eneolitic), înaintea epocii romane.',
-    ],
-    steps: [
-      {
-        id: 'technique',
-        label: 'Etapa 1 din 2 · Tehnică',
-        question: 'De ce culorile de pe vas rezistă atât de bine în timp?',
-        options: [
-          {
-            id: 'fired',
-            icon: '🔥',
-            title: 'Pigmenți minerali fixați înainte de ardere',
-            detail: 'Culoarea s-a unit cu lutul în cuptor',
-            correct: true,
-          },
-          {
-            id: 'wax',
-            icon: '🕯️',
-            title: 'Strat modern de ceară protectoare',
-            detail: 'Aplicat recent în muzeu',
-            correct: false,
-          },
-          {
-            id: 'oil',
-            icon: '🎨',
-            title: 'Vopsea în ulei după săpăturile arheologice',
-            detail: 'Pictură adăugată ulterior',
-            correct: false,
-          },
-        ],
-        hint: 'Ceramica Cucuteni este celebră pentru pictura tricromă arsă în cuptor.',
-      },
-      {
-        id: 'motif',
-        label: 'Etapa 2 din 2 · Simbolism',
-        question: 'Ce exprimă spirala neîntreruptă de pe vas?',
-        options: [
-          {
-            id: 'cycle',
-            icon: '🌀',
-            title: 'Mișcare continuă și ciclicitatea naturii',
-            detail: 'Motiv ritmic caracteristic ceramicii Cucuteni',
-            correct: true,
-          },
-          {
-            id: 'map',
-            icon: '🗺️',
-            title: 'Harta drumurilor romane',
-            detail: 'Rețea de rute antice',
-            correct: false,
-          },
-          {
-            id: 'price',
-            icon: '🪙',
-            title: 'Valoarea vasului în monede',
-            detail: 'Marcaj comercial antic',
-            correct: false,
-          },
-        ],
-        hint: 'Reverifică Indiciul B: cultura Cucuteni este mult anterioară epocii romane.',
-      },
-    ],
-    rewardStatus: 'Dosar închis · Caz rezolvat',
-    rewardTitle: 'Investigație completă!',
-    rewardText: 'Ai conectat corect tehnica de ardere cu simbolismul spiralei Cucuteni.',
-  },
-  adult: {
-    variant: 'adult',
-    badge: 'Explorare la stație · Adult',
-    title: 'Vasul pictat Cucuteni',
-    intro: 'Cultura Cucuteni–Trypillia (aprox. 5200–3500 î.Hr.) este recunoscută pentru ceramica fină pictată tricrom (alb, roșu, negru/brun) și motivele spiralice ritmice.',
-    extraContext:
-      'Vasele erau modelate manual din pastă fină de lut, lustruite și pictate cu pigmenți minerali naturali înainte de arderea în cuptoare cu tiraj controlat. Spirala continuă leagă suprafața vasului într-un ritm vizual unitar.',
-    steps: [
-      {
-        id: 'check',
-        label: 'Verificare opțională',
-        question: 'Ce element definește decorul acestui exponat?',
-        options: [
-          {
-            id: 'spiral-tricrom',
-            icon: '🏺',
-            title: 'Spirala repetată pictată cu pigmenți minerali',
-            detail: 'Aplicată înainte de ardere pe pastă fină de lut',
-            correct: true,
-          },
-          {
-            id: 'glaze',
-            icon: '✨',
-            title: 'Smalțul vitrificat medieval',
-            detail: 'Tehnică specifică atelierelor medievale',
-            correct: false,
-          },
-        ],
-        hint: 'Decorul este realizat cu pigmenți minerali înainte de ardere.',
-      },
-    ],
-    rewardStatus: 'Explorare completă',
-    rewardTitle: 'Vizită finalizată la Vasul Cucuteni',
-    rewardText: 'Poți continua conversația cu GLAS sau poți relua traseul pentru un alt vizitator.',
-  },
-
-}
-  challenges.sign = {
-  ...challenges.adult,
-  badge: 'Explorare accesibilă · Limbajul semnelor',
+const DEFAULT_PALETTES = {
+  cat: { fill: 'rgb(138, 114, 92)', stroke: 'rgb(88, 70, 54)', detail: 'rgb(168, 144, 120)' },
+  star: { fill: 'rgb(162, 146, 122)', stroke: 'rgb(104, 92, 74)', detail: 'rgb(190, 174, 148)' },
+  car: { fill: 'rgb(124, 108, 92)', stroke: 'rgb(76, 64, 52)', detail: 'rgb(156, 138, 120)' },
 }
 
-export default function MissionChallenge({ profile, onReset }) {
-  const data = challenges[profile] || challenges.adult
-  const [stepIndex, setStepIndex] = useState(0)
-  const [wrongOptionId, setWrongOptionId] = useState(null)
-  const [feedback, setFeedback] = useState('')
-  const [showContext, setShowContext] = useState(false)
-  const [completed, setCompleted] = useState(false)
+function clampByte(val) {
+  return Math.max(0, Math.min(255, Math.round(val)))
+}
 
-  const currentStep = data.steps[stepIndex]
+function sampleLocalPalette(ctx, width, height, xPercent, yPercent) {
+  const cx = Math.floor((xPercent / 100) * width)
+  const cy = Math.floor((yPercent / 100) * height)
+  const radius = Math.max(8, Math.floor(Math.min(width, height) * 0.04))
 
-  function chooseOption(option) {
-    if (option.correct) {
-      setWrongOptionId(null)
-      setFeedback('')
-      if (stepIndex + 1 < data.steps.length) {
-        setStepIndex(stepIndex + 1)
-      } else {
-        setCompleted(true)
-      }
-      return
-    }
+  const x0 = Math.max(0, cx - radius)
+  const y0 = Math.max(0, cy - radius)
+  const w = Math.min(width - x0, radius * 2)
+  const h = Math.min(height - y0, radius * 2)
 
-    setWrongOptionId(option.id)
-    setFeedback(`Răspuns incorect — mai încearcă. Indiciu: ${currentStep.hint}`)
+  if (w <= 0 || h <= 0) return DEFAULT_PALETTES.cat
+
+  const data = ctx.getImageData(x0, y0, w, h).data
+  let r = 0
+  let g = 0
+  let b = 0
+  let count = 0
+
+  for (let i = 0; i < data.length; i += 16) {
+    r += data[i]
+    g += data[i + 1]
+    b += data[i + 2]
+    count += 1
+  }
+
+  if (!count) return DEFAULT_PALETTES.cat
+
+  r /= count
+  g /= count
+  b /= count
+
+  // Ajustăm ușor luminozitatea ca obiectul să păstreze exact nuanța fundalului,
+  // dar să aibă suficient contur încât copilul să-l poată distinge la privire atentă
+  const brightness = (r * 299 + g * 587 + b * 114) / 1000
+  const shift = brightness > 130 ? -24 : 26
+  const strokeShift = brightness > 130 ? -52 : -34
+  const detailShift = brightness > 130 ? -10 : 42
+
+  return {
+    fill: `rgb(${clampByte(r + shift)}, ${clampByte(g + shift)}, ${clampByte(b + shift)})`,
+    stroke: `rgb(${clampByte(r + strokeShift)}, ${clampByte(g + strokeShift)}, ${clampByte(b + strokeShift)})`,
+    detail: `rgb(${clampByte(r + detailShift)}, ${clampByte(g + detailShift)}, ${clampByte(b + detailShift)})`,
+  }
+}
+
+function getChildDifferences(exhibit) {
+  const title = exhibit?.titlu || 'exponat'
+  return [
+    {
+      id: 'diff-cat',
+      type: 'cat',
+      x: 26,
+      y: 78,
+      title: 'Pisicuța camuflată',
+      hint: `Bravo! Ai observat pisicuța ascunsă în culorile lucrării „${title}”!`,
+    },
+    {
+      id: 'diff-star',
+      type: 'star',
+      x: 74,
+      y: 22,
+      title: 'Steaua sculptată în fundal',
+      hint: 'Excelent! Steaua se confunda cu fundalul, dar ai găsit-o!',
+    },
+    {
+      id: 'diff-car',
+      type: 'car',
+      x: 73,
+      y: 79,
+      title: 'Mașinuța camuflată jos',
+      hint: 'Super ochi de detectiv! Ai găsit și mașinuța ascunsă în colțul drept.',
+    },
+  ]
+}
+
+function DifferenceSticker({ type, palette }) {
+  const colors = palette || DEFAULT_PALETTES[type] || DEFAULT_PALETTES.cat
+
+  if (type === 'cat') {
+    return (
+      <svg viewBox="0 0 64 64" className="glas-diff-svg" aria-hidden="true">
+        <polygon points="18,24 22,10 30,20" fill={colors.fill} stroke={colors.stroke} strokeWidth="2.2" />
+        <polygon points="46,24 42,10 34,20" fill={colors.fill} stroke={colors.stroke} strokeWidth="2.2" />
+        <ellipse cx="32" cy="43" rx="15" ry="13" fill={colors.fill} stroke={colors.stroke} strokeWidth="2.2" />
+        <circle cx="32" cy="25" r="12" fill={colors.detail} stroke={colors.stroke} strokeWidth="2.2" />
+        <path
+          d="M46,47 C55,45 56,34 49,33"
+          fill="none"
+          stroke={colors.stroke}
+          strokeWidth="3"
+          strokeLinecap="round"
+        />
+        <circle cx="28" cy="24" r="1.6" fill={colors.stroke} />
+        <circle cx="36" cy="24" r="1.6" fill={colors.stroke} />
+        <polygon points="30,28 34,28 32,30" fill={colors.stroke} />
+      </svg>
+    )
+  }
+
+  if (type === 'car') {
+    return (
+      <svg viewBox="0 0 64 64" className="glas-diff-svg" aria-hidden="true">
+        <path
+          d="M16,36 L22,24 L42,24 L48,36 L54,38 L54,46 L10,46 L10,38 Z"
+          fill={colors.fill}
+          stroke={colors.stroke}
+          strokeWidth="2.2"
+          strokeLinejoin="round"
+        />
+        <polygon points="24,27 31,27 31,35 19,35" fill={colors.detail} stroke={colors.stroke} strokeWidth="1.2" />
+        <polygon points="34,27 40,27 45,35 34,35" fill={colors.detail} stroke={colors.stroke} strokeWidth="1.2" />
+        <circle cx="21" cy="47" r="5.5" fill={colors.stroke} stroke={colors.detail} strokeWidth="1.8" />
+        <circle cx="44" cy="47" r="5.5" fill={colors.stroke} stroke={colors.detail} strokeWidth="1.8" />
+      </svg>
+    )
   }
 
   return (
-    <section
-      className="glas-mission"
-      data-variant={data.variant}
-      aria-label="Provocarea exponatului"
-    >
-      <header className="glas-mission-head">
-        <span className="glas-pill glas-mission-badge">{data.badge}</span>
-        <span className="glas-mission-progress">
-          {completed ? data.rewardStatus : currentStep?.label}
-        </span>
-      </header>
+    <svg viewBox="0 0 64 64" className="glas-diff-svg" aria-hidden="true">
+      <polygon
+        points="32,10 38,24 53,26 42,36 45,51 32,43 19,51 22,36 11,26 26,24"
+        fill={colors.fill}
+        stroke={colors.stroke}
+        strokeWidth="2.2"
+        strokeLinejoin="round"
+      />
+    </svg>
+  )
+}
 
-      <h2>{data.title}</h2>
-      <p className="glas-mission-intro">{data.intro}</p>
+function getAdultQuestions(exhibit) {
+  const title = exhibit?.titlu || 'acest exponat'
+  const place = exhibit?.autorSauLoc || 'patrimoniul Bucovinei'
+  const period = exhibit?.perioada || 'epoca medievală'
+  const distinct =
+    exhibit?.detalii?.elementDistinctiv ||
+    'cromatica minerală și compoziția narativă'
+  const indiciu =
+    exhibit?.indicii?.[0] ||
+    'integrarea armonioasă între arhitectură și pictura murală'
 
-      {data.clues && !completed && (
-        <aside className="glas-dossier-clues" aria-label="Indicii din dosar">
-          <strong>Indicii colectate</strong>
-          <ul>
-            {data.clues.map((clue) => (
-              <li key={clue}>{clue}</li>
-            ))}
-          </ul>
-        </aside>
-      )}
+  return [
+    {
+      id: 'q1',
+      question: `1. Care este originea și datarea documentată pentru lucrarea „${title}”?`,
+      options: [
+        `${place} (${period})`,
+        'Școala venețiană de pictură de șevalet (secolul al XIX-lea)',
+        'Atelierul de ceramică neolitică de la Cucuteni (mileniul IV î.Hr.)',
+      ],
+      correctIndex: 0,
+      explanation: `Corect! Lucrarea aparține ansamblului ${place} și este datată în ${period}.`,
+    },
+    {
+      id: 'q2',
+      question: `2. Ce element iconografic sau tehnic distinge în mod special „${title}”?`,
+      options: [
+        'Utilizarea exclusivă a gravurii în metal fără pigmenți naturali',
+        distinct,
+        'Absența completă a personajelor sau a simbolurilor narative',
+      ],
+      correctIndex: 1,
+      explanation: `Exact! Elementul definitoriu al acestei lucrări este: ${distinct}.`,
+    },
+    {
+      id: 'q3',
+      question: '3. Ce rol are observația comparativă în analiza patrimoniului vizual din Bucovina?',
+      options: [
+        'Permite corelarea detaliilor stilistice, a pigmenților și a mesajului istoric cu contextul epocii',
+        'Servește doar la măsurarea dimensiunii ramei exterioare',
+        'Înlocuiește complet cercetarea arhivistică și conservarea preventivă',
+      ],
+      correctIndex: 0,
+      explanation: `Corect! Analiza vizuală evidențiază ${indiciu}.`,
+    },
+  ]
+}
 
-      {data.extraContext && (
-        <div className="glas-mission-context">
+export default function MissionChallenge({ profile, exhibit, onReset }) {
+  const isChild = profile === 'child'
+  const imageSrc = exhibit?.imagine || roverImage
+
+  const differences = getChildDifferences(exhibit)
+  const [palettes, setPalettes] = useState(DEFAULT_PALETTES)
+  const [foundIds, setFoundIds] = useState([])
+  const [childFeedback, setChildFeedback] = useState(
+    'Privește atent! Cele 3 obiecte au exact culoarea locului în care sunt ascunse.',
+  )
+
+  const questions = getAdultQuestions(exhibit)
+  const [answers, setAnswers] = useState({})
+  const [submitted, setSubmitted] = useState(false)
+
+  // Extragem automat culoarea reală din locul fiecărui obiect
+  useEffect(() => {
+    if (!isChild || !imageSrc) return
+    let cancelled = false
+
+    const img = new Image()
+    img.crossOrigin = 'anonymous'
+    img.onload = () => {
+      if (cancelled) return
+      try {
+        const canvas = document.createElement('canvas')
+        const w = 240
+        const h = 180
+        canvas.width = w
+        canvas.height = h
+        const ctx = canvas.getContext('2d', { willReadFrequently: true })
+        if (!ctx) return
+        ctx.drawImage(img, 0, 0, w, h)
+
+        setPalettes({
+          cat: sampleLocalPalette(ctx, w, h, 26, 78),
+          star: sampleLocalPalette(ctx, w, h, 74, 22),
+          car: sampleLocalPalette(ctx, w, h, 73, 79),
+        })
+      } catch {
+        // păstrăm paleta implicită dacă imaginea e blocată CORS
+      }
+    }
+    img.src = imageSrc
+
+    return () => {
+      cancelled = true
+    }
+  }, [imageSrc, isChild])
+
+  function handleSpotDifference(diff) {
+    if (foundIds.includes(diff.id)) return
+    const next = [...foundIds, diff.id]
+    setFoundIds(next)
+    setChildFeedback(diff.hint)
+  }
+
+  const allFound = foundIds.length === differences.length
+  const answeredCount = Object.keys(answers).length
+  const correctCount = questions.reduce(
+    (acc, q, idx) => (answers[idx] === q.correctIndex ? acc + 1 : acc),
+    0,
+  )
+
+  if (isChild) {
+    return (
+      <section className="glas-mission" data-variant="child" aria-label="Joc găsește diferențele">
+        <div className="glas-mission-head">
+          <span className="glas-pill glas-mission-badge">Joc de observație · Copil</span>
+          <span className="glas-mission-progress">
+            Găsite: {foundIds.length} / {differences.length}
+          </span>
+        </div>
+
+        <h2>Găsește cele 3 obiecte camuflate!</h2>
+        <p className="glas-mission-intro">
+          Compară cele două imagini ale exponatului{' '}
+          <strong>„{exhibit?.titlu}”</strong>. În imaginea din dreapta sunt ascunse{' '}
+          <strong>o pisicuță, o stea și o mașinuță</strong> în aceleași culori cu pictura. Atinge-le!
+        </p>
+
+        <div className="glas-diff-board">
+          <figure className="glas-diff-card">
+            <div className="glas-diff-img-wrap">
+              <img src={imageSrc} alt={`Original: ${exhibit?.titlu}`} />
+            </div>
+            <figcaption>1. Tabloul original</figcaption>
+          </figure>
+
+          <figure className="glas-diff-card">
+            <div className="glas-diff-img-wrap glas-diff-interactive">
+              <img
+                src={imageSrc}
+                alt={`Imagine cu 3 obiecte camuflate: ${exhibit?.titlu}`}
+                className="glas-diff-modified-base"
+              />
+              {differences.map((diff) => {
+                const isFound = foundIds.includes(diff.id)
+                return (
+                  <button
+                    key={diff.id}
+                    type="button"
+                    aria-label={diff.title}
+                    className="glas-diff-hotspot"
+                    data-found={isFound ? 'true' : 'false'}
+                    style={{ top: `${diff.y}%`, left: `${diff.x}%` }}
+                    onClick={() => handleSpotDifference(diff)}
+                  >
+                    <DifferenceSticker type={diff.type} palette={palettes[diff.type]} />
+                    {isFound && <span className="glas-diff-check">✓</span>}
+                  </button>
+                )
+              })}
+            </div>
+            <figcaption>2. Atinge obiectele camuflate aici</figcaption>
+          </figure>
+        </div>
+
+        <p className="glas-challenge-feedback" role="status">
+          {childFeedback}
+        </p>
+
+        {allFound && (
+          <div className="glas-mission-reward" role="status">
+            <img
+              src={roverImage}
+              alt="Mascota GLAS te felicită"
+              className="glas-reward-mascot"
+            />
+            <div className="glas-reward-copy">
+              <span className="glas-pill glas-reward-pill">Insigna „Ochi de Vultur”</span>
+              <h3>Felicitări! Ai găsit toate cele 3 obiecte!</h3>
+              <p>
+                Ai observat cu atenție fiecare colț din lucrarea{' '}
+                <strong>„{exhibit?.titlu}”</strong>.
+              </p>
+            </div>
+          </div>
+        )}
+
+        <div className="glas-mission-footer">
           <button
             type="button"
             className="glas-btn glas-btn-secondary"
-            onClick={() => setShowContext((open) => !open)}
+            onClick={() => {
+              setFoundIds([])
+              setChildFeedback('Joc resetat! Caută din nou pisicuța, steaua și mașinuța camuflate.')
+              onReset?.()
+            }}
           >
-            {showContext ? 'Ascunde contextul detaliat' : 'Afișează context detaliat'}
+            Joacă din nou
           </button>
-          {showContext && <p className="glas-context-box">{data.extraContext}</p>}
         </div>
-      )}
+      </section>
+    )
+  }
 
-      {!completed && currentStep && (
-        <div className="glas-challenge-step">
-          <h3>{currentStep.question}</h3>
-          <div className="glas-challenge-options">
-            {currentStep.options.map((option) => (
-              <button
-                key={option.id}
-                type="button"
-                className="glas-answer-card"
-                data-wrong={wrongOptionId === option.id ? 'true' : 'false'}
-                onClick={() => chooseOption(option)}
-              >
-                <span className="glas-answer-icon" aria-hidden="true">
-                  {option.icon}
-                </span>
-                <span className="glas-answer-text">
-                  <strong>{option.title}</strong>
-                  <small>{option.detail}</small>
-                </span>
-                {wrongOptionId === option.id && (
-                  <span className="glas-answer-tag">Încearcă alt card</span>
-                )}
-              </button>
-            ))}
-          </div>
-          {feedback && (
-            <p className="glas-challenge-feedback" role="status">
-              {feedback}
-            </p>
-          )}
-        </div>
-      )}
+  return (
+    <section className="glas-mission" data-variant="adult" aria-label="Quiz grilă exponat">
+      <div className="glas-mission-head">
+        <span className="glas-pill glas-mission-badge">Quiz de evaluare · Grilă</span>
+        <span className="glas-mission-progress">
+          Răspunsuri: {answeredCount} / {questions.length}
+        </span>
+      </div>
 
-      {completed && (
+      <h2>Fișă de verificare: {exhibit?.titlu}</h2>
+      <p className="glas-mission-intro">
+        Selectează varianta corectă pentru fiecare întrebare, apoi apasă{' '}
+        <strong>Verifică răspunsurile</strong>.
+      </p>
+
+      <div className="glas-context-box">
+        <strong>Fișă exponat:</strong> {exhibit?.rezumatAdult}
+      </div>
+
+      <div className="glas-forms-list">
+        {questions.map((q, qIndex) => {
+          const selected = answers[qIndex]
+          return (
+            <fieldset key={q.id} className="glas-forms-card">
+              <legend className="glas-forms-question">{q.question}</legend>
+              <div className="glas-forms-options">
+                {q.options.map((option, optIndex) => {
+                  const isSelected = selected === optIndex
+                  const isCorrect = q.correctIndex === optIndex
+                  let state = 'default'
+                  if (submitted) {
+                    if (isCorrect) state = 'correct'
+                    else if (isSelected && !isCorrect) state = 'wrong'
+                  } else if (isSelected) {
+                    state = 'selected'
+                  }
+
+                  return (
+                    <label
+                      key={option}
+                      className="glas-forms-option"
+                      data-state={state}
+                    >
+                      <input
+                        type="radio"
+                        name={q.id}
+                        checked={isSelected}
+                        disabled={submitted}
+                        onChange={() =>
+                          setAnswers((prev) => ({ ...prev, [qIndex]: optIndex }))
+                        }
+                      />
+                      <span className="glas-forms-radio-dot" aria-hidden="true" />
+                      <span className="glas-forms-option-text">{option}</span>
+                    </label>
+                  )
+                })}
+              </div>
+
+              {submitted && (
+                <p
+                  className="glas-forms-explanation"
+                  data-correct={selected === q.correctIndex ? 'true' : 'false'}
+                >
+                  {q.explanation}
+                </p>
+              )}
+            </fieldset>
+          )
+        })}
+      </div>
+
+      <div className="glas-mission-footer" style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
+        {!submitted ? (
+          <button
+            type="button"
+            className="glas-btn"
+            disabled={answeredCount < questions.length}
+            onClick={() => setSubmitted(true)}
+          >
+            Verifică răspunsurile
+          </button>
+        ) : (
+          <button
+            type="button"
+            className="glas-btn glas-btn-secondary"
+            onClick={() => {
+              setAnswers({})
+              setSubmitted(false)
+            }}
+          >
+            Reia quiz-ul
+          </button>
+        )}
+      </div>
+
+      {submitted && (
         <div className="glas-mission-reward" role="status">
           <img
             src={roverImage}
-            alt="GLAS sărbătorește finalizarea misiunii"
+            alt="Mascota GLAS"
             className="glas-reward-mascot"
           />
           <div className="glas-reward-copy">
             <span className="glas-pill glas-reward-pill">
-              ★ {data.rewardStatus}
+              Scor: {correctCount} / {questions.length}
             </span>
-            <h3>{data.rewardTitle}</h3>
-            <p>{data.rewardText}</p>
+            <h3>
+              {correctCount === questions.length
+                ? 'Excelent! Ai răspuns corect la toate întrebările.'
+                : 'Quiz finalizat!'}
+            </h3>
+            <p>
+              Ai parcurs fișa de evaluare pentru <strong>„{exhibit?.titlu}”</strong>.
+              Poți explora și celelalte exponate din selectorul AR.
+            </p>
           </div>
         </div>
       )}
-
-      <footer className="glas-mission-footer">
-        <button
-          type="button"
-          className="glas-btn glas-btn-secondary"
-          onClick={onReset}
-        >
-          Reia traseul (demo nou)
-        </button>
-      </footer>
     </section>
   )
 }

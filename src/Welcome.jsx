@@ -1,153 +1,88 @@
 import { useState } from 'react'
 import './Welcome.css'
 
-const profiles = {
-  child: {
-    name: 'Copil',
-    badge: 'Joc și imagini',
-    description: 'Descoperă Vasul Cucuteni prin întrebări simple și o insignă de colecție.',
-  },
-  teen: {
-    name: 'Adolescent',
-    badge: 'Dosar de investigație',
-    description: 'Adună indicii din exponat și rezolvă enigma din atelierul Cucuteni.',
-  },
-  adult: {
-    name: 'Adult',
-    badge: 'Conversație și context',
-    description: 'Explorează exponatul cu explicații concise și detalii istorice la cerere.',
-  },
-  sign: {
-    name: 'Limbajul semnelor',
-    badge: 'Accesibilitate · Video AI',
-    description: 'Comunică fluent prin limbajul semnelor, iar GLAS îți răspunde în scris și vocal.',
-  },
-}
+const roverImage = `${import.meta.env.BASE_URL}glas-rover.png`
 
-async function identifyVisitor() {
-  // Rezultat de test. Aici conectăm ulterior propunerea de pe camera roverului.
-  return 'teen'
-}
+const PROFILES = [
+  {
+    id: 'child',
+    badge: 'Explorator Junior',
+    title: 'Copil',
+    description:
+      'Povești pe înțelesul tău și un joc interactiv pe tabletă în care descoperi diferențele ascunse în picturi.',
+    cta: 'Intră în modul Copil',
+  },
+  {
+    id: 'adult',
+    badge: 'Vizitator & Pasionat de Artă',
+    title: 'Adult',
+    description:
+      'Context istoric și artistic detaliat, dialog cu GLAS și o provocare tip grilă bazată pe detalii subtile.',
+    cta: 'Intră în modul Adult',
+  },
+  {
+    id: 'sign',
+    badge: 'Accesibilitate Vizuală',
+    title: 'Limbajul semnelor',
+    description:
+      'Comunicare prin camera video cu recunoașterea gesturilor și ghidaj vizual complet la fiecare exponat.',
+    cta: 'Intră cu Limbajul semnelor',
+  },
+]
 
 export default function Welcome({ onContinue }) {
-  const [suggestedProfile, setSuggestedProfile] = useState(null)
-  const [status, setStatus] = useState('')
-  const [loading, setLoading] = useState(false)
-
-  async function handleIdentify() {
-    setLoading(true)
-    setStatus('GLAS caută un mod potrivit…')
-
-    try {
-      const detectedProfile = await identifyVisitor()
-
-      if (!Object.hasOwn(profiles, detectedProfile)) {
-        setStatus('Nu am putut propune un mod. Alege unul dintre cardurile de mai jos.')
-        setSuggestedProfile(null)
-        return
-      }
-
-      setSuggestedProfile(detectedProfile)
-      setStatus(`GLAS propune modul ${profiles[detectedProfile].name}. Poți confirma sau alege alt card.`)
-    } catch {
-      setStatus('Propunerea automată nu este disponibilă. Alege un card de mai jos.')
-    } finally {
-      setLoading(false)
-    }
-  }
+  const [hovered, setHovered] = useState('child')
 
   return (
-    <main className="glas-welcome" data-profile={suggestedProfile ?? 'default'}>
-      <section className="glas-welcome-shell" aria-labelledby="glas-title">
+    <div className="glas-welcome" data-profile={hovered}>
+      <main className="glas-welcome-shell">
         <header className="glas-hero">
           <div className="glas-mascot-stage">
             <img
+              src={roverImage}
+              alt="Mascota GLAS"
               className="glas-rover-hero"
-              src={`${import.meta.env.BASE_URL}glas-rover.png`}
-              alt="GLAS, roverul muzeului, cu ochi turcoaz și o spirală pe carcasă"
             />
           </div>
-
-          <span className="glas-pill glas-hero-tag">Companion de muzeu · E09</span>
-          <h1 id="glas-title">Salut! Sunt GLAS.</h1>
+          <span className="glas-hero-tag">Ghid Muzeal Interactiv · Bucovina</span>
+          <h1>Bun venit la GLAS</h1>
           <p className="glas-hero-subtitle">
-            Alege modul care ți se potrivește și pornim împreună spre Vasul Cucuteni.
+            Alege modul de explorare potrivit pentru tine și descoperă comorile
+            de frescă și pictură ale Bucovinei.
           </p>
         </header>
 
-        {suggestedProfile && (
-          <div className="glas-proposal-banner" role="status">
-            <p>
-              <strong>Propunere GLAS:</strong> modul{' '}
-              <strong>{profiles[suggestedProfile].name}</strong>
-            </p>
-            <div className="glas-proposal-actions">
-              <button
-                type="button"
-                className="glas-btn"
-                onClick={() => onContinue(suggestedProfile)}
-              >
-                Confirmă modul {profiles[suggestedProfile].name}
-              </button>
-              <button
-                type="button"
-                className="glas-btn glas-btn-secondary"
-                onClick={() => {
-                  setSuggestedProfile(null)
-                  setStatus('')
-                }}
-              >
-                Aleg alt mod
-              </button>
-            </div>
-          </div>
-        )}
-
-        <div
-          className="glas-profile-grid"
-          role="group"
-          aria-label="Alege modul de explorare"
-        >
-          {Object.entries(profiles).map(([id, option]) => (
+        <section className="glas-profile-grid" aria-label="Alege modul de vizitare">
+          {PROFILES.map((item) => (
             <article
-              key={id}
+              key={item.id}
               className="glas-profile-card"
-              data-card-profile={id}
-              data-selected={suggestedProfile === id ? 'true' : 'false'}
+              data-card-profile={item.id}
+              data-selected={hovered === item.id}
+              onMouseEnter={() => setHovered(item.id)}
             >
               <div className="glas-profile-top">
-                <span className="glas-pill glas-profile-badge">{option.badge}</span>
-                <h2>{option.name}</h2>
-                <p>{option.description}</p>
+                <span className="glas-profile-badge">{item.badge}</span>
+                <h2>{item.title}</h2>
+                <p>{item.description}</p>
               </div>
-
               <button
                 type="button"
-                className="glas-btn glas-profile-cta"
-                onClick={() => onContinue(id)}
+                className="glas-profile-cta"
+                onClick={() => onContinue(item.id)}
               >
-                Începe ca {option.name}
+                {item.cta}
               </button>
             </article>
           ))}
-        </div>
+        </section>
 
         <footer className="glas-welcome-footer">
-          <button
-            type="button"
-            className="glas-btn glas-btn-secondary"
-            onClick={handleIdentify}
-            disabled={loading}
-          >
-            {loading ? 'Se verifică…' : 'Testează identificarea'}
-          </button>
-          {status && (
-            <p className="glas-status-note" role="status">
-              {status}
-            </p>
-          )}
+          <span className="glas-status-note">
+            Atinge un profil pentru a începe turul ghidat
+          </span>
         </footer>
-      </section>
-    </main>
+      </main>
+    </div>
   )
 }

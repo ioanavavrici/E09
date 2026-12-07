@@ -1,0 +1,161 @@
+{
+  "colectie": {
+    "titlu": "Comori de Artă și Frescă din Bucovina",
+    "locatie": "Suceava – Bucovina",
+    "descriere": "Expoziție interactivă dedicată frescelor exterioare ale mănăstirilor bucovinene și marilor pictori ai școlii sucevene."
+  },
+  "exponate": [
+    {
+      "id": "judecata-de-apoi-voronet",
+      "categorie": "Frescă exterioară",
+      "titlu": "Judecata de Apoi",
+      "autorSauLoc": "Mănăstirea Voroneț",
+      "perioada": "Anul 1547",
+      "imagine": "exponate/judecata-de-apoi-voronet.jpg",
+      "rezumatCopil": "O pictură uriașă pe peretele de afară al Mănăstirii Voroneț, celebră în toată lumea pentru albastrul ei magic care nu se șterge nici după sute de ani!",
+      "rezumatAdolescent": "Realizată în 1547 pe peretele vestic al Voronețului, scena este faimoasă pentru pigmentul unic «Albastru de Voroneț» și pentru modul în care integrează elemente locale bucovinene.",
+      "rezumatAdult": "Cea mai faimoasă frescă exterioară din România, realizată în anul 1547 pe fațada vestică a Mănăstirii Voroneț, celebră pentru pigmentul pe bază de azurit cunoscut drept «Albastru de Voroneț».",
+      "detalii": {
+        "elementDistinctiv": "Pigmentul unic «Albastru de Voroneț» și buciumul moldovenesc integrat în scenă",
+        "amplasare": "Peretele vestic al Mănăstirii Voroneț, județul Suceava"
+      },
+      "indicii": [
+        "A fost pictată în anul 1547 pe peretele vestic al Mănăstirii Voroneț.",
+        "Este celebră în întreaga lume pentru pigmentul «Albastru de Voroneț»."
+      ]
+    },
+    {
+      "id": "asediul-constantinopolului-moldovita",
+      "categorie": "Frescă exterioară",
+      "titlu": "Asediul Constantinopolului",
+      "autorSauLoc": "Mănăstirea Moldovița",
+      "perioada": "Secolul al XVI-lea (1537)",
+      "imagine": "exponate/asediul-constantinopolului-moldovita.jpg",
+      "rezumatCopil": "O scenă plină de cavaleri, ziduri de cetate și corăbii, pictată în nuanțe calde de galben-ocru pe zidul Mănăstirii Moldovița.",
+      "rezumatAdolescent": "Compoziție monumentală de pe peretele sudic al Moldoviței, remarcabilă prin detaliile istorice ale asediului și cromatică dominată de galben-ocru.",
+      "rezumatAdult": "Compoziție istorică și religioasă monumentală de pe fațada sudică a Mănăstirii Moldovița, remarcabilă prin bogăția detaliilor narative și nuanțele calde de galben-ocru.",
+      "detalii": {
+        "elementDistinctiv": "Cromatica caldă de galben-ocru și detaliile arhitecturale și militare",
+        "amplasare": "Peretele sudic al Mănăstirii Moldovița, județul Suceava"
+      },
+      "indicii": [
+        "Se află pe peretele sudic al Mănăstirii Moldovița.",
+        "Se remarcă prin detaliile istorice și nuanțele calde de galben-ocru."
+      ]
+    },
+    {
+      "id": "scara-virtutilor-sucevita",
+      "categorie": "Frescă exterioară",
+      "titlu": "Scara Virtuților (Scara lui Ioan Climax)",
+      "autorSauLoc": "Mănăstirea Sucevița",
+      "perioada": "Sfârșitul secolului al XVI-lea",
+      "imagine": "exponate/scara-virtutilor-sucevita.jpg",
+      "rezumatCopil": "O scară uriașă cu 30 de trepte ce urcă spre cer, păzită de îngeri cu aripi luminoase, pe un fundal superb numit «Verde de Sucevița».",
+      "rezumatAdolescent": "Situată pe fațada nordică a Suceviței, lucrarea impresionează prin contrastul dramatic dintre ordinea îngerilor și haosul infernului, pe fond «Verde de Sucevița».",
+      "rezumatAdult": "Capodoperă a picturii murale de pe fațada nordică a Mănăstirii Sucevița, construită pe contrastul dramatic dintre rânduiala celestă a îngerilor și haosul infernului, pe fundalul specific «Verde de Sucevița».",
+      "detalii": {
+        "elementDistinctiv": "Fundalul specific «Verde de Sucevița» și contrastul dintre ordinea îngerilor și infern",
+        "amplasare": "Fațada nordică a Mănăstirii Sucevița, județul Suceava"
+      },
+      "indicii": [
+        "Este situată pe fațada nordică a Mănăstirii Sucevița.",
+        "Are un fond specific numit «Verde de Sucevița» și ilustrează urcușul spre cer."
+      ]
+    },
+    {
+      "id": "arborele-lui-ieseu",
+      "categorie": "Frescă exterioară",
+      "titlu": "Arborele lui Ieseu",
+      "autorSauLoc": "Mănăstirea Humor și Voroneț",
+      "perioada": "Secolul al XVI-lea",
+      "imagine": "exponate/arborele-lui-ieseu.jpg",
+      "rezumatCopil": "Un arbore uriaș și plin de culori vii, în ramurile căruia sunt pictați regi și profeți din vechime.",
+      "rezumatAdolescent": "Reprezentare genealogică amplă și bogat colorată a strămoșilor lui Iisus Hristos, desfășurată ca un arbore monumental pe zidurile mănăstirilor Humor și Voroneț.",
+      "rezumatAdult": "Compoziție iconografică amplă și bogat colorată ce ilustrează genealogia lui Iisus Hristos prin ramurile unui arbore monumental, emblematică pentru Mănăstirile Humor și Voroneț.",
+      "detalii": {
+        "elementDistinctiv": "Compoziție genealogică desfășurată sub forma unui arbore cu medalioane bogat colorate",
+        "amplasare": "Fațadele exterioare ale Mănăstirilor Humor și Voroneț"
+      },
+      "indicii": [
+        "Este o reprezentare genealogică amplă a strămoșilor lui Iisus Hristos.",
+        "Poate fi admirată pe zidurile Mănăstirilor Humor și Voroneț."
+      ]
+    },
+    {
+      "id": "portretul-lui-stefan-cel-mare",
+      "categorie": "Pictură istorică bucovineană",
+      "titlu": "Portretul lui Ștefan cel Mare",
+      "autorSauLoc": "Epaminonda Bucevschi",
+      "perioada": "Secolul al XIX-lea",
+      "imagine": "exponate/portretul-lui-stefan-cel-mare.jpg",
+      "rezumatCopil": "Cel mai cunoscut portret al domnitorului Ștefan cel Mare, cu coroană de aur și mantie domnească, pictat de un mare artist din Bucovina!",
+      "rezumatAdolescent": "Pictat de Epaminonda Bucevschi după miniatura din Tetraevangheliarul de la Humor, acest portret a devenit imaginea emblematică a lui Ștefan cel Mare.",
+      "rezumatAdult": "Lucrare emblematică realizată de Epaminonda Bucevschi — cel mai important pictor bucovinean al secolului al XIX-lea — inspirată de miniatura votivă din Tetraevangheliarul de la Humor.",
+      "detalii": {
+        "elementDistinctiv": "Inspirat din Tetraevangheliarul de la Humor (1473), devenit reprezentarea canonică a domnitorului",
+        "artist": "Epaminonda Bucevschi (sec. XIX)"
+      },
+      "indicii": [
+        "A fost realizat de Epaminonda Bucevschi în secolul al XIX-lea.",
+        "Este inspirat de portretul votiv din Tetraevangheliarul de la Humor."
+      ]
+    },
+    {
+      "id": "taranii-bucovineni-lowendal",
+      "categorie": "Portretistică bucovineană",
+      "titlu": "Ciclul «Țăranii bucovineni»",
+      "autorSauLoc": "George baron Löwendal",
+      "perioada": "Secolul al XX-lea",
+      "imagine": "exponate/taranii-bucovineni-lowendal.jpg",
+      "rezumatCopil": "Portrete mari și foarte expresive ale oamenilor din satele Sucevei și Rădăuților, pictate cu mult respect și culori puternice.",
+      "rezumatAdolescent": "George baron Löwendal, pictor de origine aristocrată stabilit în Bucovina, a creat portrete monumentale și pline de demnitate ale țăranilor din zona Sucevei și a Rădăuților.",
+      "rezumatAdult": "Ciclu celebru semnat de George baron Löwendal, renumit pentru portretele monumentale, expresive și pătrunse de demnitate ale țăranilor din zonele Suceava și Rădăuți.",
+      "detalii": {
+        "elementDistinctiv": "Portrete monumentale, expresive, în costume tradiționale din zona Sucevei și Rădăuților",
+        "artist": "George baron Löwendal"
+      },
+      "indicii": [
+        "Autorul este George baron Löwendal, pictor de origine aristocrată stabilit în Bucovina.",
+        "Portretele surprind cu demnitate țăranii din zona Sucevei și a Rădăuților."
+      ]
+    },
+    {
+      "id": "peisaje-bucovina-loghin",
+      "categorie": "Peisaj bucovinean",
+      "titlu": "Peisaje și scene pastorale din Bucovina",
+      "autorSauLoc": "Dimitrie Loghin",
+      "perioada": "Secolul al XX-lea",
+      "imagine": "exponate/peisaje-bucovina-loghin.jpg",
+      "rezumatCopil": "Dealuri însorite, case tradiționale și obiceiuri din satele Bucovinei, pictate în culori luminoase și pline de viață.",
+      "rezumatAdolescent": "Dimitrie Loghin, unul dintre cei mai apreciați coloriști ai Bucovinei, surprinde în lucrări luminoase satele, obiceiurile și dealurile zonei.",
+      "rezumatAdult": "Creații reprezentative ale coloristului bucovinean Dimitrie Loghin, apreciate pentru luminozitatea cromatică și redarea autentică a satelor, obiceiurilor și colinelor Bucovinei.",
+      "detalii": {
+        "elementDistinctiv": "Cromatică luminoasă, atmosferă caldă a satelor și dealurilor bucovinene",
+        "artist": "Dimitrie Loghin"
+      },
+      "indicii": [
+        "Dimitrie Loghin este considerat unul dintre cei mai apreciați coloriști ai Bucovinei.",
+        "Lucrările sale surprind satele, obiceiurile și dealurile bucovinene."
+      ]
+    },
+    {
+      "id": "compozitii-folclorice-suceava",
+      "categorie": "Școala suceveană (sec. XX)",
+      "titlu": "Compoziții cu tematică istorică și folclorică",
+      "autorSauLoc": "Dimitrie Gavrilean și Elena Greculesi",
+      "perioada": "Secolul al XX-lea",
+      "imagine": "exponate/compozitii-folclorice-suceava.jpg",
+      "rezumatCopil": "Tablouri ca niște povești pline de simboluri din Bucovina — măști, datini, legende și personaje din istorie.",
+      "rezumatAdolescent": "Dimitrie Gavrilean și Elena Greculesi, artiști reprezentativi ai școlii sucevene din secolul XX, creează compoziții narative bogate în simboluri tradiționale bucovinene.",
+      "rezumatAdult": "Lucrări reprezentative ale școlii sucevene din secolul al XX-lea semnate de Dimitrie Gavrilean și Elena Greculesi, apreciate pentru stilul narativ și bogăția simbolurilor istorice și folclorice bucovinene.",
+      "detalii": {
+        "elementDistinctiv": "Stil narativ bogat în simboluri tradiționale, datini și legende bucovinene",
+        "artisti": "Dimitrie Gavrilean și Elena Greculesi"
+      },
+      "indicii": [
+        "Autorii sunt Dimitrie Gavrilean și Elena Greculesi, reprezentanți ai școlii sucevene din secolul XX.",
+        "Stilul lor este narativ și foarte bogat în simboluri tradiționale bucovinene."
+      ]
+    }
+  ]
+}

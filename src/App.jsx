@@ -2,56 +2,98 @@ import { useEffect, useRef, useState } from 'react'
 import MissionChallenge from './MissionChallenge'
 import Welcome from './Welcome'
 import useGlasSession from './useGlasSession'
+import patrimoniuData from './data/patrimoniu-bucovina.json'
 import './Chat.css'
 import SignLanguagePanel from './SignLanguagePanel'
 
 const roverImage = `${import.meta.env.BASE_URL}glas-rover.png`
+const EXPONATE = patrimoniuData.exponate
 
 const profileLabels = {
   child: 'Mod: Copil',
-  teen: 'Mod: Adolescent',
   adult: 'Mod: Adult',
   sign: 'Mod: Limbajul semnelor',
 }
 
-const prompts = ['Din ce e făcut vasul?', 'Ce decor are vasul?']
 const activation = /\bhei[\s,.-]+glas\b/i
+const audioBlobCache = new Map()
 
-function getReply(question, profile) {
+function splitSentences(text) {
+  return String(text || '')
+    .split(/(?<=[.!?])\s+/)
+    .map((s) => s.trim())
+    .filter(Boolean)
+}
+
+async function fetchTtsBlobUrl(text, signal) {
+  const key = text.trim()
+  if (audioBlobCache.has(key)) {
+    return audioBlobCache.get(key)
+  }
+  const response = await fetch(`/api/tts?text=${encodeURIComponent(key)}`, {
+    signal,
+  })
+  if (!response.ok) throw new Error('TTS indisponibil')
+  const blob = await response.blob()
+  if (!blob.size) throw new Error('Audio gol')
+  const url = URL.createObjectURL(blob)
+  audioBlobCache.set(key, url)
+  return url
+}
+
+function pickCalmFemaleVoice() {
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return null
+  const all = window.speechSynthesis.getVoices()
+  if (!all.length) return null
+
+  const roVoices = all.filter((v) => v.lang.toLowerCase().includes('ro'))
+  const pool = roVoices.length > 0 ? roVoices : all
+
+  return (
+    pool.find((v) => /alina.*natural|alina.*online|ioana|elena|carmen|maria|female/i.test(v.name)) ||
+    pool.find((v) => /alina|google/i.test(v.name)) ||
+    pool[0]
+  )
+}
+
+function getExhibitSummary(exponat, profile) {
+  if (profile === 'child') return exponat.rezumatCopil
+  return exponat.rezumatAdult
+}
+
+function getReply(question, profile, exponat) {
   const text = question.toLocaleLowerCase('ro-RO')
-  const facts = []
 
-  if (/material|făcut|facut|lut|ceramic/.test(text)) {
-    facts.push('Vasul din misiunea noastră este făcut din lut.')
+  if (/du-mă|du-ma|mergem|unde|arat|arăta|arata|ghideaz/.test(text)) {
+    return `„${exponat.titlu}” este la stația expozițională. Pornesc acum spre exponat!`
+  }
+  if (/salut|bună|buna/.test(text)) {
+    return `Salut! Acum suntem la „${exponat.titlu}” (${exponat.autorSauLoc}). Întreabă-mă orice despre această lucrare!`
+  }
+  if (/mulțumesc|multumesc/.test(text)) {
+    return 'Cu mare drag! Sunt aici ori de câte ori ai nevoie.'
   }
 
-  if (/decor|spiral|model|motiv/.test(text)) {
-    facts.push('Pe vasul din misiunea noastră apare o spirală repetată.')
-if (/du-mă|du-ma|mergem|unde|arat|arăta|arata|ghideaz/.test(text)) {
-  return 'Vasul Cucuteni este la stația principală. Pornesc acum spre el!'
-}
-if (/salut|bună|buna/.test(text)) {
-  return 'Salut! Mă bucur să comunicăm. Întreabă-mă despre Vasul Cucuteni sau arată-mi dacă vrei să mergem la el.'
-}
-if (/mulțumesc|multumesc/.test(text)) {
-  return 'Cu mare drag! Sunt aici ori de câte ori ai nevoie.'
-} }
-
-  if (!facts.length) {
-    return 'Poți să mă întrebi despre materialul sau decorul vasului.'
+  if (/cine|autor|pictat|pictor|unde se afl|loc|mănăstir|manastir/.test(text)) {
+    return `Această lucrare (${exponat.titlu}) aparține de ${exponat.autorSauLoc} și datează din ${exponat.perioada}.`
   }
 
-  const answer = facts.join(' ')
-
-  if (profile === 'child') {
-    return `${answer} Încearcă să urmărești forma cu degetul!`
+  if (/an|perioad|când|cand|vechi|secol/.test(text)) {
+    return `Lucrarea „${exponat.titlu}” datează din ${exponat.perioada}.`
   }
 
-  if (profile === 'teen') {
-    return `Indiciu pentru dosar: ${answer}`
+  if (/detali|distinctiv|culoar|culori|pigment|stil|simbol|indiciu/.test(text)) {
+    const distinct = exponat.detalii?.elementDistinctiv || exponat.indicii?.[0]
+    return distinct
+      ? `Un detaliu remarcabil la „${exponat.titlu}”: ${distinct}.`
+      : getExhibitSummary(exponat, profile)
   }
 
-  return answer
+  if (/despre|povest|explic|reprezint|ce este|ce e/.test(text)) {
+    return getExhibitSummary(exponat, profile)
+  }
+
+  return `${getExhibitSummary(exponat, profile)} ${exponat.indicii?.[0] || ''}`.trim()
 }
 
 function getTravelSteps(status) {
@@ -105,6 +147,10 @@ function getTravelSteps(status) {
 
 function Chat({ profile, onBack }) {
   const { session, connectionError, send } = useGlasSession()
+  const [selectedIndex, setSelectedIndex] = useState(0)
+  const currentExhibit = EXPONATE[selectedIndex] || EXPONATE[0]
+
+  const [showChallengeManual, setShowChallengeManual] = useState(false)
   const [question, setQuestion] = useState('')
   const [voiceEnabled, setVoiceEnabled] = useState(true)
   const [voiceNote, setVoiceNote] = useState('')
@@ -113,8 +159,14 @@ function Chat({ profile, onBack }) {
   const [navigationError, setNavigationError] = useState('')
   const [sendingDestination, setSendingDestination] = useState(false)
   const [messages, setMessages] = useState([
-    { id: 0, role: 'GLAS', text: 'Salut! Ce vrei să afli despre vasul Cucuteni?' },
+    {
+      id: 0,
+      role: 'GLAS',
+      text: `Salut! Ce vrei să afli despre „${EXPONATE[0].titlu}”?`,
+    },
   ])
+
+  const messagesContainerRef = useRef(null)
 
   const microphone = useRef({
     recognition: null,
@@ -126,15 +178,65 @@ function Chat({ profile, onBack }) {
 
   const audioPlayback = useRef({
     element: null,
-    objectUrl: null,
     abortController: null,
     sequence: 0,
   })
 
   const voice = useRef(true)
-  const nextMessageId = useRef(1)
   const Recognition =
     window.SpeechRecognition || window.webkitSpeechRecognition
+
+  const dynamicPrompts = [
+    `Povestește-mi despre ${currentExhibit.titlu}`,
+    'Cine a realizat lucrarea și din ce perioadă este?',
+    'Care este detaliul ei distinctiv?',
+  ]
+
+  useEffect(() => {
+    const el = messagesContainerRef.current
+    if (!el) return
+    el.scrollTo({
+      top: el.scrollHeight,
+      behavior: 'smooth',
+    })
+  }, [messages])
+
+  // Pre-încălzire secvențială (una câte una) a replicilor pentru exponatul curent
+  useEffect(() => {
+    if (!voiceEnabled) return
+    let cancelled = false
+
+    async function warmQueue() {
+      const items = [
+        `Salut! Ce vrei să afli despre „${currentExhibit.titlu}”?`,
+        ...dynamicPrompts.map((p) => getReply(p, profile, currentExhibit)),
+      ]
+      for (const sentence of items.flatMap(splitSentences)) {
+        if (cancelled) break
+        try {
+          await fetchTtsBlobUrl(sentence)
+        } catch {
+          // ignorăm erorile de pre-încălzire
+        }
+      }
+    }
+
+    void warmQueue()
+    return () => {
+      cancelled = true
+    }
+  }, [selectedIndex, profile, voiceEnabled])
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return
+    window.speechSynthesis.getVoices()
+    window.speechSynthesis.onvoiceschanged = () => {
+      window.speechSynthesis.getVoices()
+    }
+    return () => {
+      window.speechSynthesis.onvoiceschanged = null
+    }
+  }, [])
 
   function stopAudioPlayback() {
     const audio = audioPlayback.current
@@ -148,11 +250,6 @@ function Chat({ profile, onBack }) {
       audio.element.pause()
       audio.element.removeAttribute('src')
       audio.element = null
-    }
-
-    if (audio.objectUrl) {
-      URL.revokeObjectURL(audio.objectUrl)
-      audio.objectUrl = null
     }
   }
 
@@ -217,6 +314,10 @@ function Chat({ profile, onBack }) {
         mic.recognition.abort()
       }
 
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel()
+      }
+
       audio.sequence += 1
       audio.abortController?.abort()
       if (audio.element) {
@@ -224,67 +325,142 @@ function Chat({ profile, onBack }) {
         audio.element.onerror = null
         audio.element.pause()
       }
-      if (audio.objectUrl) {
-        URL.revokeObjectURL(audio.objectUrl)
-      }
     }
   }, [])
 
-  async function speakAnswer(answer) {
-  stopAudioPlayback()
-  if (!voice.current) {
-    resumeMicAfterSpeech()
-    return
-  }
-
-  if ('speechSynthesis' in window) {
+  function speakWithBrowserFallback(text) {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
+      resumeMicAfterSpeech()
+      return
+    }
     window.speechSynthesis.cancel()
-    const utterance = new SpeechSynthesisUtterance(answer)
+    const utterance = new SpeechSynthesisUtterance(text)
     utterance.lang = 'ro-RO'
-    utterance.rate = 0.96
+    utterance.rate = 1.05
+    utterance.pitch = 1.08
+
+    const calmVoice = pickCalmFemaleVoice()
+    if (calmVoice) {
+      utterance.voice = calmVoice
+      utterance.lang = calmVoice.lang
+    }
+
     utterance.onend = () => resumeMicAfterSpeech()
     utterance.onerror = () => resumeMicAfterSpeech()
-    pauseMicForSpeech()
     window.speechSynthesis.speak(utterance)
-  } else {
-    resumeMicAfterSpeech()
   }
-}
+
+  async function speakAnswer(answer) {
+    stopAudioPlayback()
+    if (!voice.current) {
+      resumeMicAfterSpeech()
+      return
+    }
+
+    const audio = audioPlayback.current
+    const seq = ++audio.sequence
+    const controller = new AbortController()
+    audio.abortController = controller
+    pauseMicForSpeech()
+
+    const sentences = splitSentences(answer)
+    if (!sentences.length) {
+      resumeMicAfterSpeech()
+      return
+    }
+
+    const urlPromises = sentences.map((s) =>
+      fetchTtsBlobUrl(s, controller.signal),
+    )
+
+    try {
+      for (let i = 0; i < urlPromises.length; i += 1) {
+        const blobUrl = await urlPromises[i]
+        if (seq !== audio.sequence || !voice.current) return
+
+        await new Promise((resolve, reject) => {
+          const player = new Audio(blobUrl)
+          audio.element = player
+          player.onended = resolve
+          player.onerror = () => reject(new Error('Eroare redare audio'))
+          player.play().catch(reject)
+        })
+      }
+
+      if (seq === audio.sequence) {
+        stopAudioPlayback()
+        resumeMicAfterSpeech()
+      }
+    } catch (err) {
+      if (err?.name === 'AbortError' || seq !== audio.sequence) return
+      stopAudioPlayback()
+      speakWithBrowserFallback(answer)
+    }
+  }
+
+  function handleSelectExhibit(event) {
+    const index = Number(event.target.value)
+    const next = EXPONATE[index]
+    if (!next) return
+
+    setSelectedIndex(index)
+    const intro = `Țintă AR activă: „${next.titlu}” (${next.autorSauLoc}, ${next.perioada}). ${getExhibitSummary(next, profile)}`
+    setMessages((current) => [
+      ...current,
+      { id: Date.now(), role: 'GLAS', text: intro },
+    ])
+    void speakAnswer(intro)
+  }
 
   async function sendQuestion(rawQuestion) {
-  const question = rawQuestion.trim()
-  if (!question || !profile) return
+    const cleanQuestion = rawQuestion.trim()
+    if (!cleanQuestion || !profile) return
 
-  const userMsg = { id: Date.now(), role: 'user', text: question }
-  const updatedHistory = [...messages, userMsg]
-  setMessages(updatedHistory)
+    setQuestion('')
+    const userMsg = { id: Date.now(), role: 'Tu', text: cleanQuestion }
+    const updatedHistory = [...messages, userMsg]
+    setMessages(updatedHistory)
 
-  let answer = ''
-  try {
-    const response = await fetch('/api/chat', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        question,
-        profile,
-        history: updatedHistory,
-      }),
-    })
-    if (response.ok) {
-      const data = await response.json()
-      answer = data.reply
+    const isDirectFactQuery =
+      /povestește|povesteste|despre|explic|reprezint|ce este|ce e|cine|autor|pictat|pictor|unde|loc|mănăstir|manastir|an|perioad|când|cand|vechi|secol|detali|distinctiv|culoar|culori|pigment|stil|simbol|indiciu|du-mă|du-ma|mergem|salut|bună|buna|mulțumesc|multumesc/i.test(
+        cleanQuestion,
+      )
+
+    let answer = ''
+    if (isDirectFactQuery) {
+      answer = getReply(cleanQuestion, profile, currentExhibit)
+    } else {
+      const contextualQuestion = `[Exponat activ AR: ${currentExhibit.titlu} — ${currentExhibit.autorSauLoc}, ${currentExhibit.perioada}. Detalii: ${currentExhibit.rezumatAdult}] ${cleanQuestion}`
+
+      try {
+        const response = await fetch('/api/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            question: contextualQuestion,
+            profile,
+            history: updatedHistory,
+          }),
+        })
+        if (response.ok) {
+          const data = await response.json()
+          answer = data.reply
+        }
+      } catch {
+        // fallback local mai jos
+      }
+
+      if (!answer) {
+        answer = getReply(cleanQuestion, profile, currentExhibit)
+      }
     }
-  } catch {
-    // fallback local mai jos
-  }
 
-  if (!answer) {
-    answer = getReply(question, profile)
+    setMessages((current) => [
+      ...current,
+      { id: Date.now() + 1, role: 'GLAS', text: answer },
+    ])
+    void speakAnswer(answer)
   }
-
-  setMessages((current) => [...current, { id: Date.now() + 1, role: 'glas', text: answer }])
-  void speakAnswer(answer)
-}
 
   function startListening() {
     if (!Recognition) return
@@ -328,7 +504,6 @@ function Chat({ profile, onBack }) {
 
           mic.waitingUntil = Date.now() + 7000
           setMicStatus('Te ascult. Spune întrebarea.')
-
           continue
         }
 
@@ -376,6 +551,7 @@ function Chat({ profile, onBack }) {
 
   async function resetMission() {
     setNavigationError('')
+    setShowChallengeManual(false)
     try {
       await send('reset')
     } catch (error) {
@@ -383,15 +559,15 @@ function Chat({ profile, onBack }) {
     }
   }
 
-function handleSignTranslated({ text, intent }) {
-  sendQuestion(text)
-  const wantsToGo =
-    intent === 'navigate' || /du-mă|du-ma|mergem|arat|arăta|arata|unde/.test(text.toLowerCase())
+  function handleSignTranslated({ text, intent }) {
+    sendQuestion(text)
+    const wantsToGo =
+      intent === 'navigate' || /du-mă|du-ma|mergem|arat|arăta|arata|unde/.test(text.toLowerCase())
 
-  if (wantsToGo && !navigationActive && !sendingDestination) {
-    void visitArtifact()
+    if (wantsToGo && !navigationActive && !sendingDestination) {
+      void visitArtifact()
+    }
   }
-}
 
   function toggleVoice() {
     const next = !voice.current
@@ -400,6 +576,9 @@ function handleSignTranslated({ text, intent }) {
     setVoiceNote('')
 
     if (!next) {
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel()
+      }
       stopAudioPlayback()
       resumeMicAfterSpeech()
     }
@@ -408,6 +587,10 @@ function handleSignTranslated({ text, intent }) {
   const navigationActive =
     session.status === 'requested' || session.status === 'in_transit'
   const travelSteps = getTravelSteps(session.status)
+  const isChallengeOpen = session.status === 'arrived' || showChallengeManual
+  const lastGlasMessage = [...messages]
+    .reverse()
+    .find((m) => m.role === 'GLAS')?.text
 
   return (
     <div className="glas-chat-page" data-profile={profile}>
@@ -441,9 +624,22 @@ function handleSignTranslated({ text, intent }) {
               />
               <div>
                 <h1>Vorbește cu GLAS</h1>
-                <p>Misiunea: Vasul Cucuteni</p>
+                <p>Țintă AR: {currentExhibit.titlu}</p>
               </div>
             </div>
+
+            <select
+              aria-label="Simulează ținta AR"
+              className="glas-ar-select"
+              value={selectedIndex}
+              onChange={handleSelectExhibit}
+            >
+              {EXPONATE.map((item, idx) => (
+                <option key={item.id} value={idx}>
+                  AR · {item.titlu}
+                </option>
+              ))}
+            </select>
           </header>
 
           <div className="glas-audio-bar">
@@ -456,12 +652,7 @@ function handleSignTranslated({ text, intent }) {
                 {armed ? 'Oprește microfonul' : 'Activează microfonul'}
               </button>
             )}
-          {profile === 'sign' && (
-  <SignLanguagePanel
-    onTranslated={handleSignTranslated}
-    disabled={sendingDestination}
-  />
-)}
+
             <button
               type="button"
               className="glas-btn glas-btn-secondary"
@@ -481,7 +672,19 @@ function handleSignTranslated({ text, intent }) {
             )}
           </div>
 
-          <div className="glas-messages" role="log" aria-label="Mesaje">
+          {profile === 'sign' && (
+            <SignLanguagePanel
+              onTranslated={handleSignTranslated}
+              disabled={sendingDestination}
+            />
+          )}
+
+          <div
+            ref={messagesContainerRef}
+            className="glas-messages"
+            role="log"
+            aria-label="Mesaje"
+          >
             {messages.map((message) => (
               <div
                 key={message.id}
@@ -506,7 +709,7 @@ function handleSignTranslated({ text, intent }) {
 
           <div className="glas-composer">
             <div className="glas-suggestions" aria-label="Întrebări sugerate">
-              {prompts.map((prompt) => (
+              {dynamicPrompts.map((prompt) => (
                 <button
                   key={prompt}
                   type="button"
@@ -530,7 +733,7 @@ function handleSignTranslated({ text, intent }) {
               </label>
               <input
                 id="question"
-                placeholder="Scrie o întrebare despre Vasul Cucuteni…"
+                placeholder={`Întreabă despre „${currentExhibit.titlu}”…`}
                 value={question}
                 maxLength={300}
                 onChange={(event) => setQuestion(event.target.value)}
@@ -544,11 +747,11 @@ function handleSignTranslated({ text, intent }) {
 
         <section
           className="glas-surface-card"
-          aria-label="Deplasare către exponat"
+          aria-label="Deplasare și activitate interactivă"
         >
           <div className="glas-nav-header">
             <div>
-              <h2>Deplasare spre exponat</h2>
+              <h2>Deplasare și activitate la exponat</h2>
             </div>
             <div className="glas-nav-actions">
               <button
@@ -557,7 +760,21 @@ function handleSignTranslated({ text, intent }) {
                 onClick={visitArtifact}
                 disabled={sendingDestination || navigationActive}
               >
-                Du-mă la vas
+                Du-mă la exponat
+              </button>
+
+              <button
+                type="button"
+                className="glas-btn glas-btn-outline"
+                onClick={() => setShowChallengeManual((v) => !v)}
+              >
+                {profile === 'child'
+                  ? isChallengeOpen
+                    ? 'Ascunde jocul'
+                    : 'Joc: Găsește diferențele'
+                  : isChallengeOpen
+                    ? 'Ascunde quiz-ul'
+                    : 'Deschide quiz-ul grilă'}
               </button>
 
               {session.status !== 'idle' && (
@@ -596,7 +813,12 @@ function handleSignTranslated({ text, intent }) {
             role="status"
           >
             {session.status === 'idle' && (
-              <p>Stare: În așteptare. Apasă „Du-mă la vas” pentru a porni.</p>
+              <p>
+                Stare: În așteptare. Poți porni spre exponat sau deschide direct{' '}
+                {profile === 'child'
+                  ? 'jocul „Găsește diferențele”.'
+                  : 'quiz-ul de evaluare.'}
+              </p>
             )}
             {session.status === 'requested' && (
               <p>
@@ -606,13 +828,13 @@ function handleSignTranslated({ text, intent }) {
             )}
             {session.status === 'in_transit' && (
               <p>
-                Stare: În deplasare spre Vasul Cucuteni (#{session.commandId}).
+                Stare: În deplasare spre {currentExhibit.titlu} (#{session.commandId}).
                 Camera roverului caută markerul stației.
               </p>
             )}
             {session.status === 'arrived' && (
               <p>
-                Stare: Sosit la Vasul Cucuteni (#{session.commandId}). Provocarea
+                Stare: Sosit la {currentExhibit.titlu} (#{session.commandId}). Activitatea
                 este deschisă mai jos!
               </p>
             )}
@@ -635,10 +857,12 @@ function handleSignTranslated({ text, intent }) {
             )}
           </div>
 
-          {session.status === 'arrived' && (
+          {isChallengeOpen && (
             <MissionChallenge
-              key={`${profile}-${session.commandId}`}
+              key={`${profile}-${currentExhibit.id}-${session.commandId}`}
               profile={profile}
+              exhibit={currentExhibit}
+              lastAiReply={lastGlasMessage}
               onReset={resetMission}
             />
           )}
