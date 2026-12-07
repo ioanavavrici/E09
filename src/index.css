@@ -41,6 +41,12 @@
   --adult-accent: #225e82;
   --adult-border: #97c1dc;
 
+  --sign-bg: #ebe5f7;
+--sign-surface: #f8f5fd;
+--sign-tint: #d8ccf0;
+--sign-accent: #553592;
+--sign-border: #b8a3e0;
+
   --accent: #243b4a;
   --accent-contrast: #ffffff;
 }

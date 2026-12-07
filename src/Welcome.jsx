@@ -17,6 +17,11 @@ const profiles = {
     badge: 'Conversație și context',
     description: 'Explorează exponatul cu explicații concise și detalii istorice la cerere.',
   },
+  sign: {
+    name: 'Limbajul semnelor',
+    badge: 'Accesibilitate · Video AI',
+    description: 'Comunică fluent prin limbajul semnelor, iar GLAS îți răspunde în scris și vocal.',
+  },
 }
 
 async function identifyVisitor() {

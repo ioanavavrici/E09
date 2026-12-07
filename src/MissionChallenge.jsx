@@ -180,6 +180,11 @@ const challenges = {
     rewardTitle: 'Vizită finalizată la Vasul Cucuteni',
     rewardText: 'Poți continua conversația cu GLAS sau poți relua traseul pentru un alt vizitator.',
   },
+
+}
+  challenges.sign = {
+  ...challenges.adult,
+  badge: 'Explorare accesibilă · Limbajul semnelor',
 }
 
 export default function MissionChallenge({ profile, onReset }) {

@@ -21,6 +21,10 @@
   --accent: var(--adult-accent);
   background: radial-gradient(circle at 50% 0%, var(--adult-surface) 0%, var(--adult-bg) 75%);
 }
+.glas-welcome[data-profile='sign'] {
+  --accent: var(--sign-accent);
+  background: radial-gradient(circle at 50% 0%, var(--sign-surface) 0%, var(--sign-bg) 75%);
+}
 
 .glas-welcome-shell {
   width: min(100%, 960px);
@@ -132,6 +136,11 @@
   background: var(--adult-bg);
   border-color: var(--adult-border);
   --card-accent: var(--adult-accent);
+}
+.glas-profile-card[data-card-profile='sign'] {
+  background: var(--sign-bg);
+  border-color: var(--sign-border);
+  --card-accent: var(--sign-accent);
 }
 
 .glas-profile-card[data-selected='true'] {

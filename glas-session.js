@@ -1,5 +1,6 @@
 import { createGlasTts } from './glas-tts.js'
 import { createRoverHardware } from './rover-hardware.js'
+import { createGlasSignTranslator } from './glas-sign.js'
 
 const VALID_DESTINATIONS = new Set(['cucuteni-vase'])
 const ACTIVE_TRANSIT_STATUSES = new Set(['requested', 'in_transit'])
@@ -53,7 +54,7 @@ export default function glasSession(options = {}) {
   })
 
   const tts = createGlasTts(options.env)
-
+  const signTranslator = createGlasSignTranslator(options.env)
   session = {
     ...session,
     hardwareMode: hardware.mode,
@@ -235,6 +236,38 @@ export default function glasSession(options = {}) {
       } catch (error) {
         return sendJson(response, error.statusCode || 502, {
           error: error.message || 'Audio nu a putut fi generat.',
+        })
+      }
+    })
+
+    server.middlewares.use('/api/sign-translate', async (request, response) => {
+      if (request.method !== 'POST') {
+        return sendJson(response, 405, { error: 'Metodă neacceptată.' })
+      }
+
+      try {
+        const body = await readJsonBody(request, 6 * 1024 * 1024)
+        const result = await signTranslator.translateVideo(body)
+        return sendJson(response, 200, result)
+      } catch (error) {
+        return sendJson(response, error.statusCode || 502, {
+          error: error.message || 'Videoclipul nu a putut fi tradus.',
+        })
+      }
+    })
+
+    server.middlewares.use('/api/chat', async (request, response) => {
+      if (request.method !== 'POST') {
+        return sendJson(response, 405, { error: 'Metodă neacceptată.' })
+      }
+
+      try {
+        const body = await readJsonBody(request, 64 * 1024)
+        const result = await signTranslator.chat(body)
+        return sendJson(response, 200, result)
+      } catch (error) {
+        return sendJson(response, error.statusCode || 502, {
+          error: error.message || 'Răspunsul AI nu a putut fi generat.',
         })
       }
     })

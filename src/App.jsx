@@ -3,6 +3,7 @@ import MissionChallenge from './MissionChallenge'
 import Welcome from './Welcome'
 import useGlasSession from './useGlasSession'
 import './Chat.css'
+import SignLanguagePanel from './SignLanguagePanel'
 
 const roverImage = `${import.meta.env.BASE_URL}glas-rover.png`
 
@@ -10,6 +11,7 @@ const profileLabels = {
   child: 'Mod: Copil',
   teen: 'Mod: Adolescent',
   adult: 'Mod: Adult',
+  sign: 'Mod: Limbajul semnelor',
 }
 
 const prompts = ['Din ce e făcut vasul?', 'Ce decor are vasul?']
@@ -25,7 +27,15 @@ function getReply(question, profile) {
 
   if (/decor|spiral|model|motiv/.test(text)) {
     facts.push('Pe vasul din misiunea noastră apare o spirală repetată.')
-  }
+if (/du-mă|du-ma|mergem|unde|arat|arăta|arata|ghideaz/.test(text)) {
+  return 'Vasul Cucuteni este la stația principală. Pornesc acum spre el!'
+}
+if (/salut|bună|buna/.test(text)) {
+  return 'Salut! Mă bucur să comunicăm. Întreabă-mă despre Vasul Cucuteni sau arată-mi dacă vrei să mergem la el.'
+}
+if (/mulțumesc|multumesc/.test(text)) {
+  return 'Cu mare drag! Sunt aici ori de câte ori ai nevoie.'
+} }
 
   if (!facts.length) {
     return 'Poți să mă întrebi despre materialul sau decorul vasului.'
@@ -221,90 +231,60 @@ function Chat({ profile, onBack }) {
   }, [])
 
   async function speakAnswer(answer) {
-    stopAudioPlayback()
-    setVoiceNote('')
-
-    if (!voice.current) {
-      resumeMicAfterSpeech()
-      return
-    }
-
-    const audio = audioPlayback.current
-    const sequence = audio.sequence
-    const controller = new AbortController()
-    audio.abortController = controller
-
-    try {
-      const response = await fetch('/api/tts', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text: answer }),
-        signal: controller.signal,
-      })
-
-      if (!response.ok) {
-        throw new Error(`TTS HTTP ${response.status}`)
-      }
-
-      const blob = await response.blob()
-      if (audio.sequence !== sequence || !voice.current) {
-        resumeMicAfterSpeech()
-        return
-      }
-
-      const objectUrl = URL.createObjectURL(blob)
-      const element = new Audio(objectUrl)
-      audio.objectUrl = objectUrl
-      audio.element = element
-
-      const finishPlayback = (hadError = false) => {
-        if (audio.sequence === sequence) {
-          stopAudioPlayback()
-        } else {
-          URL.revokeObjectURL(objectUrl)
-        }
-        if (hadError) {
-          setVoiceNote('Audio indisponibil — conversația continuă în scris.')
-        }
-        resumeMicAfterSpeech()
-      }
-
-      element.onended = () => finishPlayback(false)
-      element.onerror = () => finishPlayback(true)
-
-      pauseMicForSpeech()
-      await element.play()
-    } catch (error) {
-      if (error?.name === 'AbortError') {
-        resumeMicAfterSpeech()
-        return
-      }
-      if (audio.sequence === sequence) {
-        stopAudioPlayback()
-      }
-      setVoiceNote('Audio indisponibil — conversația continuă în scris.')
-      resumeMicAfterSpeech()
-    }
+  stopAudioPlayback()
+  if (!voice.current) {
+    resumeMicAfterSpeech()
+    return
   }
 
-  function sendQuestion(value) {
-    const text = value.trim()
-    if (!text) return
-
-    const answer = getReply(text, profile)
-    const userId = nextMessageId.current++
-    const botId = nextMessageId.current++
-
-    // Display text immediately in chat before generating audio
-    setMessages((previous) => [
-      ...previous,
-      { id: userId, role: 'Tu', text },
-      { id: botId, role: 'GLAS', text: answer },
-    ])
-    setQuestion('')
-
-    void speakAnswer(answer)
+  if ('speechSynthesis' in window) {
+    window.speechSynthesis.cancel()
+    const utterance = new SpeechSynthesisUtterance(answer)
+    utterance.lang = 'ro-RO'
+    utterance.rate = 0.96
+    utterance.onend = () => resumeMicAfterSpeech()
+    utterance.onerror = () => resumeMicAfterSpeech()
+    pauseMicForSpeech()
+    window.speechSynthesis.speak(utterance)
+  } else {
+    resumeMicAfterSpeech()
   }
+}
+
+  async function sendQuestion(rawQuestion) {
+  const question = rawQuestion.trim()
+  if (!question || !profile) return
+
+  const userMsg = { id: Date.now(), role: 'user', text: question }
+  const updatedHistory = [...messages, userMsg]
+  setMessages(updatedHistory)
+
+  let answer = ''
+  try {
+    const response = await fetch('/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        question,
+        profile,
+        history: updatedHistory,
+      }),
+    })
+    if (response.ok) {
+      const data = await response.json()
+      answer = data.reply
+    }
+  } catch {
+    // fallback local mai jos
+  }
+
+  if (!answer) {
+    answer = getReply(question, profile)
+  }
+
+  setMessages((current) => [...current, { id: Date.now() + 1, role: 'glas', text: answer }])
+  void speakAnswer(answer)
+}
 
   function startListening() {
     if (!Recognition) return
@@ -403,6 +383,16 @@ function Chat({ profile, onBack }) {
     }
   }
 
+function handleSignTranslated({ text, intent }) {
+  sendQuestion(text)
+  const wantsToGo =
+    intent === 'navigate' || /du-mă|du-ma|mergem|arat|arăta|arata|unde/.test(text.toLowerCase())
+
+  if (wantsToGo && !navigationActive && !sendingDestination) {
+    void visitArtifact()
+  }
+}
+
   function toggleVoice() {
     const next = !voice.current
     voice.current = next
@@ -466,7 +456,12 @@ function Chat({ profile, onBack }) {
                 {armed ? 'Oprește microfonul' : 'Activează microfonul'}
               </button>
             )}
-
+          {profile === 'sign' && (
+  <SignLanguagePanel
+    onTranslated={handleSignTranslated}
+    disabled={sendingDestination}
+  />
+)}
             <button
               type="button"
               className="glas-btn glas-btn-secondary"
