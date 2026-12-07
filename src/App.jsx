@@ -1,4 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
+import SignLanguagePanel from './SignLanguagePanel'
+import referenceExamples from './lsr-reference-examples.json'
+import headReferences from './lsr-head-references.json'
+import { summarizeHeadRelation } from './lsr-head'
+import { prepareSignExample, readSignExamples, recognizeCameraSign, saveSignExamples } from './lsr-demo'
+import { findMuseumReply } from './cucuteni-knowledge'
 import MissionChallenge from './MissionChallenge'
 import Welcome from './Welcome'
 import useGlasSession from './useGlasSession'
@@ -6,43 +12,18 @@ import './Chat.css'
 
 const roverImage = `${import.meta.env.BASE_URL}glas-rover.png`
 
+const starterVocabulary = Object.keys(referenceExamples)
+
 const profileLabels = {
   child: 'Mod: Copil',
   teen: 'Mod: Adolescent',
   adult: 'Mod: Adult',
+  sign: 'Mod: Gesturi',
 }
 
-const prompts = ['Din ce e făcut vasul?', 'Ce decor are vasul?']
+const prompts = ['Din ce e făcut vasul?', 'Ce decor are vasul?', 'Unde este muzeul?', 'Ce expoziție pot vedea?']
+const basicMessages = ['Bună ziua!', 'Mulțumesc!', 'Nu am înțeles.', 'Am nevoie de ajutor.']
 const activation = /\bhei[\s,.-]+glas\b/i
-
-function getReply(question, profile) {
-  const text = question.toLocaleLowerCase('ro-RO')
-  const facts = []
-
-  if (/material|făcut|facut|lut|ceramic/.test(text)) {
-    facts.push('Vasul din misiunea noastră este făcut din lut.')
-  }
-
-  if (/decor|spiral|model|motiv/.test(text)) {
-    facts.push('Pe vasul din misiunea noastră apare o spirală repetată.')
-  }
-
-  if (!facts.length) {
-    return 'Poți să mă întrebi despre materialul sau decorul vasului.'
-  }
-
-  const answer = facts.join(' ')
-
-  if (profile === 'child') {
-    return `${answer} Încearcă să urmărești forma cu degetul!`
-  }
-
-  if (profile === 'teen') {
-    return `Indiciu pentru dosar: ${answer}`
-  }
-
-  return answer
-}
 
 function getTravelSteps(status) {
   const sentState =
@@ -97,6 +78,14 @@ function Chat({ profile, onBack }) {
   const { session, connectionError, send } = useGlasSession()
   const [question, setQuestion] = useState('')
   const [voiceEnabled, setVoiceEnabled] = useState(true)
+  const [personalSignExamples, setPersonalSignExamples] = useState(() => {
+    if (profile !== 'sign') return {}
+    return readSignExamples(window.localStorage, referenceExamples)
+  })
+  const [selectedSign, setSelectedSign] = useState(starterVocabulary[0])
+  const [newSignLabel, setNewSignLabel] = useState('')
+  const [exampleLabel, setExampleLabel] = useState(null)
+  const [signStatus, setSignStatus] = useState('')
   const [voiceNote, setVoiceNote] = useState('')
   const [armed, setArmed] = useState(false)
   const [micStatus, setMicStatus] = useState('Microfon oprit')
@@ -287,11 +276,19 @@ function Chat({ profile, onBack }) {
     }
   }
 
-  function sendQuestion(value) {
+  const chatController = useRef(null)
+
+  useEffect(() => {
+    const controller = new AbortController()
+    chatController.current = controller
+    return () => controller.abort()
+  }, [])
+
+  async function sendQuestion(value) {
     const text = value.trim()
     if (!text) return
 
-    const answer = getReply(text, profile)
+    const signal = chatController.current.signal
     const userId = nextMessageId.current++
     const botId = nextMessageId.current++
 
@@ -299,11 +296,86 @@ function Chat({ profile, onBack }) {
     setMessages((previous) => [
       ...previous,
       { id: userId, role: 'Tu', text },
-      { id: botId, role: 'GLAS', text: answer },
+      { id: botId, role: 'GLAS', text: 'Pregătesc răspunsul…' },
     ])
     setQuestion('')
 
-    void speakAnswer(answer)
+    let answer = findMuseumReply(text)
+    try {
+      const response = await fetch('/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ question: text, profile }),
+        signal,
+      })
+      if (response.ok) answer = (await response.json()).reply || answer
+    } catch {
+      // Fișa locală rămâne disponibilă dacă serverul sau Ollama nu răspund.
+    }
+
+    if (signal.aborted) return
+    setMessages((current) => current.map((item) =>
+      item.id === botId ? { ...item, text: answer } : item,
+    ))
+    if (profile !== 'sign') void speakAnswer(answer)
+  }
+
+  function showLocalMessage(text, role = 'Tu') {
+    const visitor = { id: nextMessageId.current++, role, text }
+    const reply = { id: nextMessageId.current++, role: 'GLAS', text: findMuseumReply(text) }
+    setMessages((current) => [...current, visitor, reply])
+  }
+
+  const vocabulary = [...new Set([...starterVocabulary, ...Object.keys(personalSignExamples)])]
+  const signExamples = Object.fromEntries(vocabulary.map((label) => [label, [
+    ...(Object.hasOwn(referenceExamples, label) ? referenceExamples[label] : []),
+    ...(Object.hasOwn(personalSignExamples, label) ? personalSignExamples[label] : []),
+  ]]))
+  const readySigns = Object.values(signExamples).filter((samples) => samples.length >= 2).length
+
+  function addSignLabel(event) {
+    event.preventDefault()
+    const label = newSignLabel.trim().replace(/\s+/g, ' ')
+    if (!label || exampleLabel) return
+    const matchingLabel = vocabulary.find((word) => word.localeCompare(label, 'ro', { sensitivity: 'accent' }) === 0)
+    setSelectedSign(matchingLabel ?? label)
+    setNewSignLabel('')
+    if (matchingLabel) return
+    const updated = { ...personalSignExamples, [label]: [] }
+    setPersonalSignExamples(updated)
+    const persisted = saveSignExamples(window.localStorage, updated)
+    setSignStatus(persisted ? 'Cuvânt adăugat. Înregistrează două exemple.' :
+      'Cuvânt adăugat pentru sesiunea curentă. Browserul nu a putut salva vocabularul.')
+  }
+
+  function recognizeSequence(samples, headSamples) {
+    const example = prepareSignExample(samples)
+    if (!example) {
+      setSignStatus('Nu am prins suficient din semn. Repetă cu mâinile în cadru.')
+      return
+    }
+    if (exampleLabel) {
+      const previous = Object.hasOwn(personalSignExamples, exampleLabel) ? personalSignExamples[exampleLabel] : []
+      const examples = [...previous, example].slice(-6)
+      const updated = { ...personalSignExamples, [exampleLabel]: examples }
+      setPersonalSignExamples(updated)
+      setExampleLabel(null)
+      const persisted = saveSignExamples(window.localStorage, updated)
+      setSignStatus(exampleLabel + ' · ' + examples.length + ' exemple personale.' +
+        (persisted ? '' : ' Exemplele nu s-au putut păstra după reîncărcare.'))
+      return
+    }
+
+    const head = summarizeHeadRelation(headSamples)
+    const label = recognizeCameraSign(samples, example, signExamples, { head, references: headReferences })
+    if (!label) {
+      setSignStatus(head
+        ? 'MediaPipe a urmărit semnul, dar GLAS nu l-a putut identifica dintre variantele cunoscute.'
+        : 'Am urmărit mâinile, dar nu am avut un reper clar al feței pentru a confirma semnul.')
+      return
+    }
+    setSignStatus('Recunoscut: ' + label)
+    showLocalMessage(label, 'LSR · demo')
   }
 
   function startListening() {
@@ -486,6 +558,47 @@ function Chat({ profile, onBack }) {
             )}
           </div>
 
+          {profile === 'sign' && (
+            <>
+              <SignLanguagePanel onDetected={recognizeSequence} />
+              <details>
+                <summary>Vocabular și exemple suplimentare</summary>
+              <div className="glas-sign-controls">
+                <label>
+                  Semn LSR pentru exemple
+                  <select value={selectedSign} disabled={Boolean(exampleLabel)}
+                    onChange={(event) => setSelectedSign(event.target.value)}>
+                    {vocabulary.map((label) => (
+                      <option key={label} value={label}>{label} ({Object.hasOwn(signExamples, label) ? signExamples[label].length : 0} exemple)</option>
+                    ))}
+                  </select>
+                </label>
+                <button type="button" className="glas-btn glas-btn-secondary"
+                  onClick={() => {
+                    setExampleLabel(exampleLabel ? null : selectedSign)
+                    setSignStatus(exampleLabel ? '' : 'Fă semnul „' + selectedSign + '”, apoi coboară mâinile.')
+                  }}>
+                  {exampleLabel ? 'Anulează înregistrarea' : 'Înregistrează exemplu'}
+                </button>
+              </div>
+              <form className="glas-sign-controls" onSubmit={addSignLabel}>
+                <label>
+                  Cuvânt nou
+                  <input value={newSignLabel} maxLength={60} disabled={Boolean(exampleLabel)}
+                    onChange={(event) => setNewSignLabel(event.target.value)} />
+                </label>
+                <button type="submit" className="glas-btn glas-btn-secondary"
+                  disabled={Boolean(exampleLabel) || !newSignLabel.trim()}>
+                  Adaugă cuvânt
+                </button>
+              </form>
+              <p className="glas-mic-status">{readySigns} din {vocabulary.length} cuvinte cu exemple suficiente</p>
+              </details>
+              <p className="glas-mic-status" role="status">{signStatus ||
+                (readySigns + ' semne gata de încercat. Deschide Vocabular pentru lista completă.')}</p>
+            </>
+          )}
+
           <div className="glas-messages" role="log" aria-label="Mesaje">
             {messages.map((message) => (
               <div
@@ -510,13 +623,26 @@ function Chat({ profile, onBack }) {
           </div>
 
           <div className="glas-composer">
+            {profile === 'sign' && (
+              <div className="glas-suggestions" role="group" aria-label="Mesaje rapide">
+                {basicMessages.map((message) => (
+                  <button key={message} type="button" className="glas-btn glas-btn-secondary"
+                    onClick={() => showLocalMessage(message)}>
+                    {message}
+                  </button>
+                ))}
+              </div>
+            )}
             <div className="glas-suggestions" aria-label="Întrebări sugerate">
               {prompts.map((prompt) => (
                 <button
                   key={prompt}
                   type="button"
                   className="glas-btn glas-chip-btn"
-                  onClick={() => sendQuestion(prompt)}
+                  onClick={() => {
+                    if (profile === 'sign') showLocalMessage(prompt)
+                    else void sendQuestion(prompt)
+                  }}
                 >
                   {prompt}
                 </button>

@@ -12,6 +12,11 @@ const profiles = {
     badge: 'Dosar de investigație',
     description: 'Adună indicii din exponat și rezolvă enigma din atelierul Cucuteni.',
   },
+  sign: {
+    name: 'Gesturi',
+    badge: 'Cameră și chat',
+    description: 'Folosește gesturi simple în fața camerei și citește răspunsurile GLAS.',
+  },
   adult: {
     name: 'Adult',
     badge: 'Conversație și context',
