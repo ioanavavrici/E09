@@ -40,7 +40,7 @@ To show an exhibit over the rover-camera image, open the museum camera card and 
 
 ## Sign-language mode
 
-Choose **Gesturi** on the welcome screen and allow camera access. Hand and face processing runs locally in the browser using MediaPipe. The app includes reference vocabulary and lets visitors save personal gesture examples in that browser's local storage. MediaPipe models and WASM assets are stored under `public/mediapipe`.
+Choose **Gesturi** on the welcome screen and allow camera access. Hand and face processing runs locally in the browser using MediaPipe. The beginner panel can collect three personal examples each for **Da**, **Nu**, and **Mulțumesc!**; lower your hands after each recording, then save it. These samples are stored only in that browser's local storage and improve its template matching. MediaPipe models and WASM assets are stored under `public/mediapipe`.
 
 ## Checks
 

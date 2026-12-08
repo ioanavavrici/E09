@@ -52,6 +52,41 @@
   --profile-border: rgba(63, 107, 118, 0.4);
 }
 
+.glas-chat-page[data-profile='sign'] .glas-chat {
+  gap: 12px;
+}
+
+.glas-chat-page[data-profile='sign'] .glas-surface-card[aria-label='Conversația cu GLAS'] {
+  padding: clamp(12px, 2.5vw, 20px);
+  overflow: visible;
+  border-radius: 18px;
+  box-shadow: none;
+}
+
+.glas-chat-page[data-profile='sign'] .glas-surface-card[aria-label='Conversația cu GLAS']::before {
+  display: none;
+}
+
+.glas-chat-page[data-profile='sign'] .glas-chat-header {
+  margin: 0 0 8px;
+}
+
+.glas-chat-page[data-profile='sign'] .glas-header-avatar {
+  width: 52px;
+  height: 52px;
+  padding: 4px;
+  border-radius: 14px;
+  box-shadow: none;
+}
+
+.glas-chat-page[data-profile='sign'] .glas-audio-bar {
+  margin-bottom: 10px;
+  padding: 8px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--surface-soft);
+}
+
 .glas-chat {
   max-width: 880px;
   width: 100%;
@@ -220,6 +255,19 @@
   -webkit-overflow-scrolling: touch;
 }
 
+.glas-chat-page[data-profile='sign'] .glas-messages {
+  height: 34dvh;
+  min-height: 180px;
+  max-height: 380px;
+  margin: 0;
+  padding: 12px;
+  gap: 10px;
+  border-radius: 14px;
+  background: #ffffff;
+  box-shadow: none;
+  touch-action: pan-y;
+}
+
 .glas-msg-row {
   display: flex;
   align-items: flex-end;
@@ -366,6 +414,45 @@
   background: var(--card-surface, #f7f7f3);
 }
 
+.glas-chat-page[data-profile='sign'] .glas-sign-panel {
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.glas-chat-page[data-profile='sign'] .glas-sign-box {
+  gap: 8px;
+  margin: 0;
+  padding: 8px;
+  border-radius: 14px;
+  box-shadow: none;
+}
+
+.glas-chat-page[data-profile='sign'] .glas-sign-video {
+  max-height: 190px;
+}
+
+.glas-sign-tools {
+  border: 1px solid var(--border-soft);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.glas-sign-tools > summary {
+  padding: 10px 12px;
+  color: var(--ink-muted);
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.glas-sign-tools-content {
+  display: grid;
+  gap: 10px;
+  padding: 0 10px 10px;
+}
+
 .glas-sign-panel h2 {
   color: var(--pal-earth);
   font-size: 1.2rem;
@@ -373,6 +460,20 @@
 
 .glas-sign-panel > p {
   color: var(--ink-muted);
+}
+
+.glas-sign-training {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-inner);
+  background: rgba(63, 107, 118, 0.06);
+}
+
+.glas-sign-training > p {
+  color: var(--ink-muted);
+  font-size: 0.9rem;
 }
 
 .glas-sign-actions {

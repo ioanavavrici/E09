@@ -23,6 +23,7 @@ const prompts = [
   'Unde este Muzeul de Istorie?',
 ]
 const basicMessages = ['Bună ziua!', 'Mulțumesc!', 'Nu am înțeles.', 'Am nevoie de ajutor.']
+const beginnerSignLabels = ['Da', 'Nu', 'Mulțumesc!']
 const activation = /\bhei[\s,.-]+glas\b/i
 
 function getTravelSteps(status) {
@@ -100,6 +101,13 @@ function Chat({ profile, onBack, onOpenMuseum }) {
     },
   ])
   const chatController = useRef(new AbortController())
+  const messagesRef = useRef(null)
+
+  useEffect(() => {
+    const container = messagesRef.current
+    if (!container) return
+    container.scrollTo({ top: container.scrollHeight, behavior: 'smooth' })
+  }, [messages])
 
   const microphone = useRef({
     recognition: null,
@@ -388,7 +396,17 @@ function Chat({ profile, onBack, onOpenMuseum }) {
     setSelectedSign(label)
     setNewSignLabel('')
     setExampleLabel(null)
-    setSignStatus(`Am salvat gestul „${label}” pe acest dispozitiv.`)
+    const savedCount = updated[label].length
+    setSignStatus(beginnerSignLabels.includes(label)
+      ? `Am salvat exemplul pentru „${label}” (${Math.min(savedCount, 3)}/3). Repetă semnul pentru calibrare.`
+      : `Am salvat gestul „${label}” pe acest dispozitiv.`)
+  }
+
+  function startBeginnerSignTraining(label) {
+    setSelectedSign(label)
+    setNewSignLabel(label)
+    setExampleLabel({ samples: [], headSamples: [], targetLabel: label })
+    setSignStatus(`Înregistrează semnul „${label}”; după ce termini, apasă „Salvează gestul”.`)
   }
 
   function recognizeSequence(samples, headSamples) {
@@ -403,9 +421,11 @@ function Chat({ profile, onBack, onOpenMuseum }) {
 
     if (exampleLabel) {
       setExampleLabel({ ...exampleLabel, samples, headSamples })
-      setSignStatus(label
-        ? `Gest detectat: „${label}”. Îl poți eticheta și salva mai jos.`
-        : 'Secvență înregistrată. Introdu-i o etichetă pentru a o salva.')
+      setSignStatus(exampleLabel.targetLabel
+        ? `Secvență capturată pentru „${exampleLabel.targetLabel}”. Apasă „Salvează gestul” pentru a o adăuga.`
+        : label
+          ? `Gest detectat: „${label}”. Îl poți eticheta și salva mai jos.`
+          : 'Secvență înregistrată. Introdu-i o etichetă pentru a o salva.')
       return
     }
 
@@ -621,90 +641,120 @@ function Chat({ profile, onBack, onOpenMuseum }) {
 
           {profile === 'sign' && (
             <section className="glas-sign-panel" aria-label="Comunicare prin gesturi">
-              <h2>Comunicare prin gesturi</h2>
-              <p>
-                Detectarea rulează în browser. Gesturile personalizate sunt salvate doar pe acest dispozitiv.
-              </p>
+              <h2>Conversație LSR</h2>
+              <p>Semnează în fața camerei sau scrie mesajul mai jos.</p>
               <Suspense fallback={<p role="status">Se încarcă detecția gesturilor…</p>}>
                 <SignLanguagePanel onDetected={recognizeSequence} />
               </Suspense>
-              <div className="glas-sign-actions">
-                <label htmlFor="sign-vocabulary">Gest cunoscut</label>
-                <select
-                  id="sign-vocabulary"
-                  value={selectedSign}
-                  onChange={(event) => setSelectedSign(event.target.value)}
-                  disabled={!signVocabulary.length}
-                >
-                  {signVocabulary.map((label) => (
-                    <option key={label} value={label}>{label}</option>
-                  ))}
-                </select>
-                <button
-                  type="button"
-                  className="glas-btn"
-                  onClick={() => selectedSign && void sendQuestion(selectedSign)}
-                  disabled={!selectedSign}
-                >
-                  Trimite gestul selectat
-                </button>
-                <button
-                  type="button"
-                  className="glas-btn glas-btn-secondary"
-                  onClick={() => {
-                    setExampleLabel({ samples: [], headSamples: [] })
-                    setSignStatus('Semnează gestul nou, apoi coboară mâinile pentru înregistrare.')
-                  }}
-                  disabled={!signResources}
-                >
-                  Învață un gest nou
-                </button>
-              </div>
-              {exampleLabel && (
-                <div className="glas-sign-actions">
-                  <label htmlFor="new-sign-label">Eticheta gestului</label>
-                  <input
-                    id="new-sign-label"
-                    value={newSignLabel}
-                    maxLength={60}
-                    onChange={(event) => setNewSignLabel(event.target.value)}
-                    placeholder="De exemplu: vreau apă"
-                  />
-                  <button
-                    type="button"
-                    className="glas-btn"
-                    onClick={addSignLabel}
-                    disabled={!newSignLabel.trim()}
-                  >
-                    Salvează gestul
-                  </button>
-                  <button
-                    type="button"
-                    className="glas-btn glas-btn-secondary"
-                    onClick={() => setExampleLabel(null)}
-                  >
-                    Anulează
-                  </button>
+              <details className="glas-sign-tools">
+                <summary>Vocabular și antrenare</summary>
+                <div className="glas-sign-tools-content">
+                  <div className="glas-sign-training">
+                    <p>
+                      Înregistrează 3 exemple personale pentru fiecare semn. Ține fața și mâinile în cadru.
+                    </p>
+                    <div className="glas-sign-actions" aria-label="Calibrare vocabular de bază">
+                      {beginnerSignLabels.map((label) => {
+                        const count = personalSignExamples[label]?.length || 0
+                        return (
+                          <button
+                            key={label}
+                            type="button"
+                            className="glas-btn glas-btn-secondary"
+                            onClick={() => startBeginnerSignTraining(label)}
+                            disabled={!signResources}
+                          >
+                            Antrenează „{label}” · {Math.min(count, 3)}/3
+                          </button>
+                        )
+                      })}
+                    </div>
+                  </div>
+                  <div className="glas-sign-actions">
+                    <label htmlFor="sign-vocabulary">Gest cunoscut</label>
+                    <select
+                      id="sign-vocabulary"
+                      value={selectedSign}
+                      onChange={(event) => setSelectedSign(event.target.value)}
+                      disabled={!signVocabulary.length}
+                    >
+                      {signVocabulary.map((label) => (
+                        <option key={label} value={label}>{label}</option>
+                      ))}
+                    </select>
+                    <button
+                      type="button"
+                      className="glas-btn"
+                      onClick={() => selectedSign && void sendQuestion(selectedSign)}
+                      disabled={!selectedSign}
+                    >
+                      Trimite gestul selectat
+                    </button>
+                    <button
+                      type="button"
+                      className="glas-btn glas-btn-secondary"
+                      onClick={() => {
+                        setExampleLabel({ samples: [], headSamples: [] })
+                        setSignStatus('Semnează gestul nou, apoi coboară mâinile pentru înregistrare.')
+                      }}
+                      disabled={!signResources}
+                    >
+                      Învață un gest nou
+                    </button>
+                  </div>
+                  {exampleLabel && (
+                    <div className="glas-sign-actions">
+                      <label htmlFor="new-sign-label">Eticheta gestului</label>
+                      <input
+                        id="new-sign-label"
+                        value={newSignLabel}
+                        maxLength={60}
+                        onChange={(event) => setNewSignLabel(event.target.value)}
+                        placeholder="De exemplu: vreau apă"
+                      />
+                      <button
+                        type="button"
+                        className="glas-btn"
+                        onClick={addSignLabel}
+                        disabled={!newSignLabel.trim()}
+                      >
+                        Salvează gestul
+                      </button>
+                      <button
+                        type="button"
+                        className="glas-btn glas-btn-secondary"
+                        onClick={() => setExampleLabel(null)}
+                      >
+                        Anulează
+                      </button>
+                    </div>
+                  )}
+                  <div className="glas-sign-actions" aria-label="Mesaje rapide">
+                    <strong>Mesaje rapide:</strong>
+                    {basicMessages.map((text) => (
+                      <button
+                        key={text}
+                        type="button"
+                        className="glas-btn glas-btn-secondary"
+                        onClick={() => void sendQuestion(text)}
+                      >
+                        {text}
+                      </button>
+                    ))}
+                  </div>
                 </div>
-              )}
-              <div className="glas-sign-actions" aria-label="Mesaje rapide">
-                <strong>Mesaje rapide:</strong>
-                {basicMessages.map((text) => (
-                  <button
-                    key={text}
-                    type="button"
-                    className="glas-btn glas-btn-secondary"
-                    onClick={() => void sendQuestion(text)}
-                  >
-                    {text}
-                  </button>
-                ))}
-              </div>
+              </details>
               {signStatus && <p role="status">{signStatus}</p>}
             </section>
           )}
 
-          <div className="glas-messages" role="log" aria-label="Mesaje">
+          <div
+            ref={messagesRef}
+            className="glas-messages"
+            role="log"
+            aria-label="Mesaje"
+            tabIndex={0}
+          >
             {messages.map((message) => (
               <div
                 key={message.id}
