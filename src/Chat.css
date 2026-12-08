@@ -83,6 +83,13 @@
   font: inherit;
 }
 
+.glas-quiz-story { display: grid; gap: 12px; margin-top: 16px; }
+.glas-quiz-story figure { margin: 0; }
+.glas-quiz-story img { display: block; width: 100%; max-height: 250px; object-fit: cover; border-radius: 12px; }
+.glas-quiz-story figcaption { margin-top: 6px; font-size: 0.9rem; font-weight: 700; }
+.glas-quiz-story p { line-height: 1.55; }
+.glas-quiz-story-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
 @media (min-width: 1100px) {
   .glas-chat.glas-chat-with-game {
     max-width: 1340px;

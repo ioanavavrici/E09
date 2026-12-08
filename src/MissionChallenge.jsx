@@ -526,9 +526,10 @@ export default function MissionChallenge({ profile, exhibit, onReset, onSpeakFac
             onClick={() => {
               setAnswers({})
               setSubmitted(false)
+              if (profile === 'adult') onReset?.()
             }}
           >
-            Reia quiz-ul
+            Reia quizul
           </button>
         )}
       </div>
@@ -551,7 +552,7 @@ export default function MissionChallenge({ profile, exhibit, onReset, onSpeakFac
             </h3>
             <p>
               Ai parcurs fișa de evaluare pentru <strong>„{exhibit?.titlu}”</strong>.
-              Poți explora și celelalte exponate din selectorul AR.
+              Poți alege o altă lucrare din lista de exponate.
             </p>
           </div>
         </div>

@@ -486,7 +486,7 @@ export default function Museum({ onBack, profile = 'adult' }) {
           </div>
           <canvas ref={canvasRef} className="museum-canvas" aria-label="Muzeu 3D interactiv" />
           <div className="museum-scene-legend">
-            <span><i className="museum-dot museum-dot-clay" /> {profile === 'child' ? 'Exponat 3D' : 'Vas Cucuteni'}</span>
+            <span><i className="museum-dot museum-dot-clay" /> Exponat 3D</span>
             <span><i className="museum-dot museum-dot-robot" /> Rover GLAS</span>
             <span><i className="museum-dot museum-dot-orb" /> Obiect demonstrativ</span>
           </div>
@@ -550,20 +550,24 @@ export default function Museum({ onBack, profile = 'adult' }) {
               </ul>
               <p>{selectedExhibit.detalii.elementDistinctiv}</p>
             </details>
-            <button
-              type="button"
-              className="glas-btn"
-              onClick={() => setBucovinaChallengeOpen((open) => !open)}
-            >
-              {bucovinaChallengeOpen ? 'Închide jocul' : 'Joacă misiunea Bucovina'}
-            </button>
-            {bucovinaChallengeOpen && (
-              <MissionChallenge
-                key={`${profile}-${selectedExhibit.id}`}
-                profile={profile}
-                exhibit={selectedExhibit}
-                onReset={profile === 'child' ? undefined : () => setBucovinaChallengeOpen(false)}
-              />
+            {profile !== 'adult' && (
+              <>
+                <button
+                  type="button"
+                  className="glas-btn"
+                  onClick={() => setBucovinaChallengeOpen((open) => !open)}
+                >
+                  {bucovinaChallengeOpen ? 'Închide jocul' : 'Joacă misiunea Bucovina'}
+                </button>
+                {bucovinaChallengeOpen && (
+                  <MissionChallenge
+                    key={`${profile}-${selectedExhibit.id}`}
+                    profile={profile}
+                    exhibit={selectedExhibit}
+                    onReset={profile === 'child' ? undefined : () => setBucovinaChallengeOpen(false)}
+                  />
+                )}
+              </>
             )}
           </section>
 

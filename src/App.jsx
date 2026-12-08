@@ -1,5 +1,7 @@
 import { lazy, Suspense, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 import { findMuseumReply } from './cucuteni-knowledge'
+import { adultGreeting, adultMuseumFallback, adultMuseumPrompts, adultMuseumRedirect, findAdultMuseumReply,
+  getAdultExhibitStory, getAdultReplyAudio, getAdultStoryAudio, isAdultMuseumQuestion } from './adult-museum-knowledge'
 import Welcome from './Welcome'
 import MissionChallenge from './MissionChallenge'
 import bucovina from './data/patrimoniu-bucovina.json'
@@ -11,6 +13,7 @@ const SignLanguagePanel = lazy(() => import('./SignLanguagePanel.jsx'))
 const roverImage = `${import.meta.env.BASE_URL}glas-rover.png`
 
 const childGreetingAudio = import.meta.env.BASE_URL + 'glas-salut-copil.mp3'
+const adultGreetingAudio = import.meta.env.BASE_URL + 'glas-voice/adult-greeting.mp3'
 
 const profileLabels = {
   child: 'Mod: Copil',
@@ -30,26 +33,30 @@ const activation = /\bhei[\s,.-]+glas\b/i
 
 function Chat({ profile, onBack, onOpenMuseum }) {
   const isChild = profile === 'child'
+  const isAdult = profile === 'adult'
+  const hasGame = isChild || isAdult
+  const greeting = isChild ? childGreeting : adultGreeting
+  const greetingAudio = isChild ? childGreetingAudio : adultGreetingAudio
+  const gameId = isChild ? 'glas-child-game' : 'glas-adult-game'
+  const gameName = isChild ? 'Joc de observație' : 'Quiz despre exponate'
+  const suggestedQuestions = isChild ? childMuseumPrompts : isAdult ? adultMuseumPrompts : prompts
   const [question, setQuestion] = useState('')
   const [gameExhibit, setGameExhibit] = useState(bucovina.exponate[0])
+  const [adultQuizStarted, setAdultQuizStarted] = useState(false)
+  const [storyPlaying, setStoryPlaying] = useState(false)
+  const storyRequest = useRef(0)
   const [voiceEnabled, setVoiceEnabled] = useState(true)
   const [voiceNote, setVoiceNote] = useState('')
   const [chatNote, setChatNote] = useState('')
-  const [signStatus, setSignStatus] = useState('')
-  const [signResources, setSignResources] = useState(null)
-  const [personalSignExamples, setPersonalSignExamples] = useState({})
-  const [selectedSign, setSelectedSign] = useState('')
-  const [newSignLabel, setNewSignLabel] = useState('')
-  const [exampleLabel, setExampleLabel] = useState(null)
   const [armed, setArmed] = useState(false)
   const [micStatus, setMicStatus] = useState('Microfon oprit')
   const [messages, setMessages] = useState([
     {
       id: 0,
       role: 'GLAS',
-      text: isChild ? childGreeting
-        : profile === 'sign' ? 'Poți comunica prin gesturi sau poți scrie o întrebare despre muzeu.'
-          : 'Salut! Ce vrei să afli despre muzeu?',
+      text: profile === 'sign'
+        ? 'Poți comunica prin gesturi sau poți scrie o întrebare despre muzeu.'
+        : greeting,
     },
   ])
   const chatController = useRef(null)
@@ -72,6 +79,7 @@ function Chat({ profile, onBack, onOpenMuseum }) {
     element: null,
     objectUrl: null,
     abortController: null,
+    onStop: null,
     sequence: 0,
   })
 
@@ -79,37 +87,6 @@ function Chat({ profile, onBack, onOpenMuseum }) {
   const nextMessageId = useRef(1)
   const Recognition =
     window.SpeechRecognition || window.webkitSpeechRecognition
-
-  useEffect(() => {
-    if (profile !== 'sign') return undefined
-    let active = true
-
-    Promise.all([
-      import('./lsr-reference-examples.json'),
-      import('./lsr-head-references.json'),
-      import('./lsr-demo.js'),
-      import('./lsr-head.js'),
-    ]).then(([references, headReferences, demo, head]) => {
-      if (!active) return
-      const resources = {
-        referenceExamples: references.default,
-        headReferences: headReferences.default,
-        ...demo,
-        ...head,
-      }
-      setSignResources(resources)
-      setPersonalSignExamples(
-        resources.readSignExamples(window.localStorage, resources.referenceExamples),
-      )
-      setSelectedSign(Object.keys(resources.referenceExamples)[0] || '')
-    }).catch(() => {
-      if (active) setSignStatus('Nu am putut încărca vocabularul LSR.')
-    })
-
-    return () => {
-      active = false
-    }
-  }, [profile])
 
   function stopAudioPlayback() {
     const audio = audioPlayback.current
@@ -129,6 +106,9 @@ function Chat({ profile, onBack, onOpenMuseum }) {
       URL.revokeObjectURL(audio.objectUrl)
       audio.objectUrl = null
     }
+    const onStop = audio.onStop
+    audio.onStop = null
+    onStop?.()
   }
 
   function stopListening() {
@@ -209,12 +189,13 @@ function Chat({ profile, onBack, onOpenMuseum }) {
     }
   }, [])
 
-  async function speakAnswer(answer, audioSource) {
+  async function speakAnswer(answer, audioSource, onStop) {
     stopAudioPlayback()
     setVoiceNote('')
 
     if (!voice.current) {
       resumeMicAfterSpeech()
+      onStop?.()
       return
     }
 
@@ -222,6 +203,7 @@ function Chat({ profile, onBack, onOpenMuseum }) {
     const sequence = audio.sequence
     const controller = new AbortController()
     audio.abortController = controller
+    audio.onStop = onStop ?? null
 
     try {
       let objectUrl = null
@@ -238,7 +220,7 @@ function Chat({ profile, onBack, onOpenMuseum }) {
         objectUrl = URL.createObjectURL(blob)
       }
       const element = new Audio(audioSource ?? objectUrl)
-      if (audioSource !== childGreetingAudio) element.playbackRate = glasPlaybackRate
+      element.playbackRate = isAdult ? 0.92 : glasPlaybackRate
       audio.objectUrl = objectUrl
       audio.element = element
 
@@ -273,15 +255,25 @@ function Chat({ profile, onBack, onOpenMuseum }) {
     resumeMicAfterSpeech()
   }
 
+  function playAdultStory(exhibit = gameExhibit) {
+    const story = getAdultExhibitStory(exhibit.id)
+    if (!voice.current || !story) return
+    const request = ++storyRequest.current
+    setStoryPlaying(true)
+    void speakAnswer(story, import.meta.env.BASE_URL + getAdultStoryAudio(exhibit.id), () => {
+      if (request === storyRequest.current) setStoryPlaying(false)
+    })
+  }
+
   const playGreeting = useEffectEvent(() => {
-    void speakAnswer(childGreeting, childGreetingAudio)
+    void speakAnswer(greeting, greetingAudio)
   })
 
   useEffect(() => {
-    if (!isChild) return undefined
+    if (!hasGame) return undefined
     const timer = setTimeout(() => playGreeting(), 0)
     return () => clearTimeout(timer)
-  }, [isChild])
+  }, [hasGame])
 
   async function sendQuestion(value) {
     const text = value.trim()
@@ -289,8 +281,11 @@ function Chat({ profile, onBack, onOpenMuseum }) {
 
     const userId = nextMessageId.current++
     const botId = nextMessageId.current++
-    const exhibitAnswer = isChild ? findChildMuseumReply(text) : undefined
-    const localAnswer = isChild ? exhibitAnswer ?? childMuseumFallback : findMuseumReply(text)
+    const previousQuestions = messages.filter((message) => message.role === 'Tu').slice(-2).map((message) => message.text)
+    const exhibitAnswer = isChild ? findChildMuseumReply(text) : isAdult
+      ? (isAdultMuseumQuestion(text, previousQuestions) ? findAdultMuseumReply(text) : adultMuseumRedirect)
+      : undefined
+    const localAnswer = exhibitAnswer ?? (isChild ? childMuseumFallback : isAdult ? adultMuseumFallback : findMuseumReply(text))
     const signal = chatController.current.signal
 
     setMessages((previous) => [
@@ -309,7 +304,7 @@ function Chat({ profile, onBack, onOpenMuseum }) {
       setChatNote('')
       if (voice.current) {
         showAnswer('Pregătesc vocea…', true)
-        const path = getChildReplyAudio(exhibitAnswer)
+        const path = isChild ? getChildReplyAudio(exhibitAnswer) : getAdultReplyAudio(exhibitAnswer)
         await speakAnswer(exhibitAnswer, path && import.meta.env.BASE_URL + path)
       }
       showAnswer(exhibitAnswer)
@@ -351,59 +346,6 @@ function Chat({ profile, onBack, onOpenMuseum }) {
       await speakAnswer(answer)
     }
     showAnswer(answer)
-  }
-
-  function addSignLabel() {
-    const label = newSignLabel.trim()
-    if (!label || !signResources) return
-
-    const example = signResources.prepareSignExample(exampleLabel?.samples || [])
-    if (!example) {
-      setSignStatus('Nu am putut salva gestul. Înregistrează o secvență clară și încearcă din nou.')
-      return
-    }
-
-    const updated = {
-      ...personalSignExamples,
-      [label]: [...(personalSignExamples[label] || []), example].slice(-6),
-    }
-    if (!signResources.saveSignExamples(window.localStorage, updated)) {
-      setSignStatus('Nu am putut salva gestul în memoria acestui dispozitiv.')
-      return
-    }
-
-    setPersonalSignExamples(updated)
-    setSelectedSign(label)
-    setNewSignLabel('')
-    setExampleLabel(null)
-    setSignStatus(`Am salvat gestul „${label}” pe acest dispozitiv.`)
-  }
-
-  function recognizeSequence(samples, headSamples) {
-    if (!signResources) return
-
-    const input = signResources.prepareSignExample(samples)
-    const headContext = {
-      head: signResources.summarizeHeadRelation(headSamples),
-      references: signResources.headReferences,
-    }
-    const label = signResources.recognizeCameraSign(samples, input, signExamples, headContext)
-
-    if (exampleLabel) {
-      setExampleLabel({ ...exampleLabel, samples, headSamples })
-      setSignStatus(label
-        ? `Gest detectat: „${label}”. Îl poți eticheta și salva mai jos.`
-        : 'Secvență înregistrată. Introdu-i o etichetă pentru a o salva.')
-      return
-    }
-
-    if (label) {
-      setSelectedSign(label)
-      setSignStatus(`Gest recunoscut: „${label}”.`)
-      void sendQuestion(label)
-    } else {
-      setSignStatus('Nu am recunoscut gestul. Încearcă din nou sau salvează-l cu o etichetă.')
-    }
   }
 
   function startListening() {
@@ -498,23 +440,9 @@ function Chat({ profile, onBack, onOpenMuseum }) {
     }
   }
 
-  const signVocabulary = signResources
-    ? [...new Set([
-      ...Object.keys(signResources.referenceExamples),
-      ...Object.keys(personalSignExamples),
-    ])]
-    : []
-  const signExamples = Object.fromEntries(signVocabulary.map((label) => [
-    label,
-    [
-      ...(signResources?.referenceExamples[label] || []),
-      ...(personalSignExamples[label] || []),
-    ],
-  ]))
-
   return (
     <div className="glas-chat-page" data-profile={profile}>
-      <main className={isChild ? 'glas-chat glas-chat-with-game' : 'glas-chat'}>
+      <main className={hasGame ? 'glas-chat glas-chat-with-game' : 'glas-chat'}>
         <div className="glas-chat-topbar">
           <button
             type="button"
@@ -531,9 +459,10 @@ function Chat({ profile, onBack, onOpenMuseum }) {
             <button type="button" className="glas-btn glas-btn-secondary" onClick={onOpenMuseum}>
               Muzeu AR
             </button>
-            {isChild && (
-              <a className="glas-btn glas-btn-secondary glas-game-link" href="#glas-child-game">
-                Joc de observație
+            {hasGame && (
+              <a className="glas-btn glas-btn-secondary glas-game-link" href={'#' + gameId}
+                onClick={isAdult && !adultQuizStarted && !storyPlaying ? () => playAdultStory() : undefined}>
+                {gameName}
               </a>
             )}
           </div>
@@ -580,9 +509,9 @@ function Chat({ profile, onBack, onOpenMuseum }) {
             {voiceNote && (
               <span className="glas-voice-note" role="status">
                 {voiceNote}
-                {isChild && voiceEnabled && (
+                {hasGame && voiceEnabled && (
                   <button type="button" className="glas-btn glas-btn-secondary glas-replay-greeting"
-                    onClick={() => void speakAnswer(childGreeting, childGreetingAudio)}>
+                    onClick={() => void speakAnswer(greeting, greetingAudio)}>
                     Redă salutul
                   </button>
                 )}
@@ -598,71 +527,9 @@ function Chat({ profile, onBack, onOpenMuseum }) {
           {profile === 'sign' && (
             <section className="glas-sign-panel" aria-label="Comunicare prin gesturi">
               <h2>Comunicare prin gesturi</h2>
-              <p>
-                Detectarea rulează în browser. Gesturile personalizate sunt salvate doar pe acest dispozitiv.
-              </p>
               <Suspense fallback={<p role="status">Se încarcă detecția gesturilor…</p>}>
-                <SignLanguagePanel onDetected={recognizeSequence} />
+                <SignLanguagePanel onTranslated={({ text }) => void sendQuestion(text)} />
               </Suspense>
-              <div className="glas-sign-actions">
-                <label htmlFor="sign-vocabulary">Gest cunoscut</label>
-                <select
-                  id="sign-vocabulary"
-                  value={selectedSign}
-                  onChange={(event) => setSelectedSign(event.target.value)}
-                  disabled={!signVocabulary.length}
-                >
-                  {signVocabulary.map((label) => (
-                    <option key={label} value={label}>{label}</option>
-                  ))}
-                </select>
-                <button
-                  type="button"
-                  className="glas-btn"
-                  onClick={() => selectedSign && void sendQuestion(selectedSign)}
-                  disabled={!selectedSign}
-                >
-                  Trimite gestul selectat
-                </button>
-                <button
-                  type="button"
-                  className="glas-btn glas-btn-secondary"
-                  onClick={() => {
-                    setExampleLabel({ samples: [], headSamples: [] })
-                    setSignStatus('Semnează gestul nou, apoi coboară mâinile pentru înregistrare.')
-                  }}
-                  disabled={!signResources}
-                >
-                  Învață un gest nou
-                </button>
-              </div>
-              {exampleLabel && (
-                <div className="glas-sign-actions">
-                  <label htmlFor="new-sign-label">Eticheta gestului</label>
-                  <input
-                    id="new-sign-label"
-                    value={newSignLabel}
-                    maxLength={60}
-                    onChange={(event) => setNewSignLabel(event.target.value)}
-                    placeholder="De exemplu: vreau apă"
-                  />
-                  <button
-                    type="button"
-                    className="glas-btn"
-                    onClick={addSignLabel}
-                    disabled={!newSignLabel.trim()}
-                  >
-                    Salvează gestul
-                  </button>
-                  <button
-                    type="button"
-                    className="glas-btn glas-btn-secondary"
-                    onClick={() => setExampleLabel(null)}
-                  >
-                    Anulează
-                  </button>
-                </div>
-              )}
               <div className="glas-sign-actions" aria-label="Mesaje rapide">
                 <strong>Mesaje rapide:</strong>
                 {basicMessages.map((text) => (
@@ -676,7 +543,6 @@ function Chat({ profile, onBack, onOpenMuseum }) {
                   </button>
                 ))}
               </div>
-              {signStatus && <p role="status">{signStatus}</p>}
             </section>
           )}
 
@@ -705,7 +571,7 @@ function Chat({ profile, onBack, onOpenMuseum }) {
 
           <div className="glas-composer">
             <div className="glas-suggestions" aria-label="Întrebări sugerate">
-              {(isChild ? childMuseumPrompts : prompts).map((prompt) => (
+              {suggestedQuestions.map((prompt) => (
                 <button
                   key={prompt}
                   type="button"
@@ -740,16 +606,18 @@ function Chat({ profile, onBack, onOpenMuseum }) {
             </form>
           </div>
         </section>
-        {isChild && (
-          <section id="glas-child-game" className="glas-surface-card glas-child-game" aria-label="Joc de observație">
+        {hasGame && (
+          <section id={gameId} className="glas-surface-card" aria-label={gameName}>
             <label className="glas-game-exhibit">
-              Alege imaginea pentru joc
+              {isChild ? 'Alege imaginea pentru joc' : 'Alege exponatul pentru quiz'}
               <select value={gameExhibit.id} onChange={(event) => {
                 const exhibit = bucovina.exponate.find((item) => item.id === event.target.value)
                 if (exhibit) {
                   stopAudioPlayback()
                   resumeMicAfterSpeech()
+                  setAdultQuizStarted(false)
                   setGameExhibit(exhibit)
+                  if (isAdult) playAdultStory(exhibit)
                 }
               }}>
                 {bucovina.exponate.map((exhibit) => (
@@ -757,8 +625,30 @@ function Chat({ profile, onBack, onOpenMuseum }) {
                 ))}
               </select>
             </label>
-            <MissionChallenge key={gameExhibit.id} profile="child" exhibit={gameExhibit}
-              onSpeakFact={speakAnswer} onStopFact={stopFactSpeech} />
+            {isAdult && !adultQuizStarted ? (
+              <div className="glas-quiz-story">
+                <figure>
+                  <img src={import.meta.env.BASE_URL + gameExhibit.imagine} alt={gameExhibit.titlu} />
+                  <figcaption>{gameExhibit.titlu}</figcaption>
+                </figure>
+                <h2>Povestea lucrării</h2>
+                <p>{getAdultExhibitStory(gameExhibit.id)}</p>
+                <div className="glas-quiz-story-actions">
+                  <button type="button" className="glas-btn glas-btn-secondary"
+                    disabled={!voiceEnabled || storyPlaying} onClick={() => playAdultStory()}>
+                    {storyPlaying ? 'GLAS povestește…' : 'Ascultă povestea'}
+                  </button>
+                  <button type="button" className="glas-btn" disabled={storyPlaying}
+                    onClick={() => setAdultQuizStarted(true)}>
+                    Începe quizul
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <MissionChallenge key={gameExhibit.id} profile={profile} exhibit={gameExhibit}
+                onSpeakFact={speakAnswer} onStopFact={stopFactSpeech}
+                onReset={isAdult ? () => setAdultQuizStarted(false) : undefined} />
+            )}
           </section>
         )}
       </main>

@@ -2,7 +2,7 @@ import bucovina from './data/patrimoniu-bucovina.json' with { type: 'json' }
 
 export const childGreeting = 'Bună! Sunt GLAS, roboțelul muzeului. Aici poți descoperi picturi și comori din Bucovina. Ce vrei să explorăm împreună?'
 
-export const glasPlaybackRate = 1.12
+export const glasPlaybackRate = 1.02
 
 const exhibitFacts = {
   "judecata-de-apoi-voronet": [

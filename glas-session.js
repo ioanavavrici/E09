@@ -1,6 +1,6 @@
 import { createRoverHardware } from './rover-hardware.js'
 import { createGlasSignTranslator } from './glas-sign.js'
-import { MsEdgeTTS, OUTPUT_FORMAT } from 'msedge-tts'
+import { GLAS_VOICE, renderGlasVoice, sanitizeTextForTts } from './glas-voice.js'
 
 const VALID_DESTINATIONS = new Set(['cucuteni-vase'])
 const ACTIVE_TRANSIT_STATUSES = new Set(['requested', 'in_transit'])
@@ -14,6 +14,7 @@ function sendJson(response, status, data) {
 }
 
 async function readJsonBody(request, maxBytes = 4096) {
+  request.setEncoding('utf8')
   let body = ''
   for await (const chunk of request) {
     body += chunk
@@ -33,16 +34,6 @@ async function readJsonBody(request, maxBytes = 4096) {
   }
 }
 
-function sanitizeTextForTts(raw) {
-  return String(raw || '')
-    .replace(/[*_#`~>]/g, '')
-    .replace(/[\p{Emoji_Presentation}\p{Extended_Pictographic}]/gu, '')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .slice(0, 1200)
-}
-
-const GLAS_VOICE = 'ro-RO-AlinaNeural'
 const ttsCache = new Map()
 let ttsQueue = Promise.resolve()
 
@@ -57,40 +48,12 @@ function synthesizeEdgeRomanian(text) {
   const job = ttsQueue.then(async () => {
     if (ttsCache.has(clean)) return ttsCache.get(clean)
 
-    const edgeTts = new MsEdgeTTS()
-    try {
-      await edgeTts.setMetadata(
-        GLAS_VOICE,
-        OUTPUT_FORMAT.AUDIO_24KHZ_48KBITRATE_MONO_MP3,
-      )
-
-      const { audioStream } = edgeTts.toStream(clean, {
-        rate: '-8%',
-        pitch: '+0Hz',
-      })
-
-      const chunks = []
-      for await (const chunk of audioStream) {
-        chunks.push(chunk)
-      }
-      const buffer = Buffer.concat(chunks)
-
-      if (buffer.length > 0) {
-        if (ttsCache.size > 250) {
-          const firstKey = ttsCache.keys().next().value
-          ttsCache.delete(firstKey)
-        }
-        ttsCache.set(clean, buffer)
-      }
-
-      return buffer
-    } finally {
-      try {
-        edgeTts.close?.()
-      } catch {
-        // ignorăm eroarea la închiderea socket-ului
-      }
+    const buffer = await renderGlasVoice(clean)
+    if (buffer.length > 0) {
+      if (ttsCache.size > 250) ttsCache.delete(ttsCache.keys().next().value)
+      ttsCache.set(clean, buffer)
     }
+    return buffer
   })
 
   ttsQueue = job.catch(() => {})

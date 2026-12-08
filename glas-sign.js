@@ -1,3 +1,4 @@
+import { adultMuseumFallback, adultMuseumRedirect, findAdultMuseumReply, getAdultMuseumContext, isAdultMuseumQuestion } from './src/adult-museum-knowledge.js'
 import { childMuseumFallback, findChildMuseumReply, getChildMuseumContext } from './src/child-museum-knowledge.js'
 import { findMuseumReply, museumFacts } from './src/cucuteni-knowledge.js'
 
@@ -103,22 +104,27 @@ export function createGlasSignTranslator(env = {}) {
     }
 
     const isChild = profile === 'child'
-    const exhibitReply = isChild ? findChildMuseumReply(cleanQuestion) : undefined
+    const isAdult = profile === 'adult'
+    const recentQuestions = Array.isArray(history) ? history.filter((message) => message?.role === 'user')
+      .slice(-2).map((message) => String(message.text || '')) : []
+    if (isAdult && !isAdultMuseumQuestion(cleanQuestion, recentQuestions)) return { reply: adultMuseumRedirect }
+    const quickReply = isChild || isAdult
+    const exhibitReply = isChild ? findChildMuseumReply(cleanQuestion) : isAdult ? findAdultMuseumReply(cleanQuestion) : undefined
     if (exhibitReply) return { reply: exhibitReply }
-    const fallbackReply = isChild ? childMuseumFallback : findMuseumReply(cleanQuestion)
+    const fallbackReply = isChild ? childMuseumFallback : isAdult ? adultMuseumFallback : findMuseumReply(cleanQuestion)
     const styleNote = profile === 'teen'
       ? 'Adaptează explicația pentru un adolescent, dinamic și interesant.'
       : 'Folosește un ton clar, prietenos și informativ.'
 
     const recentMessages = Array.isArray(history)
-      ? history.slice(isChild ? -4 : -6).map((message) => ({
+      ? history.slice(quickReply ? -4 : -6).map((message) => ({
         role: message.role === 'user' ? 'user' : 'assistant',
-        content: isChild ? String(message.text || '').slice(0, 360) : String(message.text || ''),
+        content: quickReply ? String(message.text || '').slice(0, 360) : String(message.text || ''),
       }))
       : []
     const museumContext = isChild
       ? getChildMuseumContext(cleanQuestion, recentMessages)
-      : MUSEUM_CONTEXT + '\n' + styleNote
+      : isAdult ? getAdultMuseumContext(cleanQuestion, recentQuestions) : MUSEUM_CONTEXT + '\n' + styleNote
 
     let response
     try {
@@ -129,10 +135,12 @@ export function createGlasSignTranslator(env = {}) {
         body: JSON.stringify({
           model: ollamaModel,
           stream: false,
-          options: isChild ? { temperature: 0.45, num_predict: 64 } : { temperature: 0.5 },
+          options: quickReply ? { temperature: 0.45, num_predict: 64 } : { temperature: 0.5 },
           messages: [
             { role: 'system', content: museumContext },
-            ...recentMessages,
+            ...(isAdult ? recentMessages.filter(({ role, content }) =>
+              role === 'user' && isAdultMuseumQuestion(content),
+            ) : recentMessages),
             { role: 'user', content: cleanQuestion },
           ],
         }),
@@ -145,7 +153,7 @@ export function createGlasSignTranslator(env = {}) {
 
     const data = await response.json().catch(() => null)
     const reply = String(data?.message?.content || '').trim() || fallbackReply
-    const mentionsVase = isChild && /\b(?:vas(?:ul)?|vase(?:le)?|vaz[aăe]|cucuteni)\b/i.test(reply)
+    const mentionsVase = (isChild || isAdult) && /\b(?:vas(?:ul)?|vase(?:le)?|vaz[aăe]|cucuteni)\b/i.test(reply)
     return { reply: mentionsVase ? fallbackReply : reply }
   }
 

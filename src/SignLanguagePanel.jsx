@@ -1,14 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
-import { FaceDetector, FilesetResolver, HandLandmarker } from '@mediapipe/tasks-vision'
-import { sampleHands } from './lsr-demo'
-import { measureHeadRelation } from './lsr-head'
+import { FilesetResolver, HandLandmarker } from '@mediapipe/tasks-vision'
 
-const HANDS_ABSENT_COMMIT_MS = 2500
-const SAMPLE_INTERVAL_MS = 65
-const FACE_INTERVAL_MS = 130
-const FACE_OCCLUSION_MS = 650
-const MAX_SAMPLES = 120
-const WAITING_TEXT = 'Ține fața în cadru și ridică mâinile când începi să semnezi.'
+const HANDS_ABSENT_COMMIT_MS = 1200 // trimite automat la 1.2s după ce cobori mâinile
+const MAX_SIGN_DURATION_MS = 5000   // sau după 5s de semne continue
+const MIN_SIGN_DURATION_MS = 700    // ignoră trecerile accidentale prin cadru (<0.7s)
+const COOLDOWN_AFTER_SEND_MS = 2500 // pauză scurtă după trimitere
 
 const HAND_CONNECTIONS = [
   [0, 1], [1, 2], [2, 3], [3, 4],
@@ -33,21 +29,32 @@ function classifyHandPose(lm) {
     return 'Semn OK / Bine'
   }
   if (thumbUp && !indexUp && !middleUp && !ringUp && !pinkyUp) {
-    return 'Deget mare sus'
+    return 'Deget mare sus (Da / Mulțumesc / Bine)'
   }
   if (indexUp && !middleUp && !ringUp && !pinkyUp) {
-    return 'Arătător ridicat'
+    return 'Arătător ridicat (Direcție / Du-mă la vas / Întrebare)'
   }
   if (indexUp && middleUp && !ringUp && !pinkyUp) {
-    return 'Două degete în V'
+    return 'Două degete (V / Ce / De ce)'
   }
   if (indexUp && middleUp && ringUp && pinkyUp) {
-    return 'Palmă deschisă'
+    return 'Palmă deschisă (Salut / Bună ziua)'
   }
   if (!indexUp && !middleUp && !ringUp && !pinkyUp) {
     return 'Pumn strâns'
   }
   return 'Gest în mișcare'
+}
+
+function captureFrameBase64(video) {
+  const canvas = document.createElement('canvas')
+  canvas.width = 320
+  canvas.height = Math.round((320 * video.videoHeight) / (video.videoWidth || 640)) || 240
+  const ctx = canvas.getContext('2d')
+  if (!ctx) return null
+  ctx.drawImage(video, 0, 0, canvas.width, canvas.height)
+  const dataUrl = canvas.toDataURL('image/jpeg', 0.7)
+  return dataUrl.split(',')[1] || null
 }
 
 function drawLandmarks(canvas, video, landmarksList) {
@@ -85,46 +92,93 @@ function drawLandmarks(canvas, video, landmarksList) {
   }
 }
 
-export default function SignLanguagePanel({ onDetected }) {
+export default function SignLanguagePanel({ onTranslated }) {
   const videoRef = useRef(null)
   const overlayCanvasRef = useRef(null)
   const streamRef = useRef(null)
   const rafRef = useRef(null)
 
-  const onDetectedRef = useRef(onDetected)
+  const onTranslatedRef = useRef(onTranslated)
   const pausedRef = useRef(false)
 
   useEffect(() => {
-    onDetectedRef.current = onDetected
-  }, [onDetected])
+    onTranslatedRef.current = onTranslated
+  }, [onTranslated])
 
   const [mpReady, setMpReady] = useState(false)
   const [liveGesture, setLiveGesture] = useState('')
   const [paused, setPaused] = useState(false)
-  const [recording, setRecording] = useState(false)
+  const [phase, setPhase] = useState('listening') // 'listening' | 'signing' | 'translating' | 'paused'
   const [statusText, setStatusText] = useState('Pornește camera și MediaPipe Hands…')
 
   function togglePause() {
     const next = !pausedRef.current
     pausedRef.current = next
     setPaused(next)
-    setRecording(false)
+    setPhase(next ? 'paused' : 'listening')
     setStatusText(
       next
-        ? 'Detectarea este în pauză.'
-        : WAITING_TEXT,
+        ? 'Traducere continuă în pauză. Apasă „Reia” când vrei să comunici.'
+        : 'Mod continuu activ · Ridică mâinile în cadru pentru a vorbi prin semne.',
     )
   }
 
   useEffect(() => {
     let active = true
+    const translationController = new AbortController()
     let lastVideoTime = -1
     let landmarker = null
-    let faceDetector = null
 
-    let sequence = null
-    let lastFace = null
-    let lastFaceCheckAt = -Infinity
+    // Starea sesiunii curente de semne (în memorie, fără re-randări inutile)
+    let isSigning = false
+    let isTranslating = false
+    let signStartedAt = 0
+    let lastHandsSeenAt = 0
+    let cooldownUntil = 0
+    let lastSampleAt = 0
+    let capturedFrame = null
+    let gestureSequence = []
+
+    async function commitSequence(frameToSend, gesturesToSend) {
+      if (!frameToSend || isTranslating) return
+      isTranslating = true
+      setPhase('translating')
+      setStatusText('Ollama interpretează semnele…')
+
+      try {
+        const response = await fetch('/api/sign-translate', {
+          method: 'POST',
+          signal: translationController.signal,
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            frames: [frameToSend],
+            detectedGestures: gesturesToSend,
+          }),
+        })
+
+        const payload = await response.json()
+        if (!active) return
+
+        if (!response.ok) {
+          throw new Error(payload.error || 'Eroare la interpretare.')
+        }
+
+        if (!payload.text || payload.intent === 'none') {
+          setStatusText('Nu am deslușit semnele. Ridică mâinile din nou pentru a încerca.')
+        } else {
+          setStatusText(`Tradus: „${payload.text}”`)
+          onTranslatedRef.current?.(payload)
+        }
+      } catch (err) {
+        if (active) setStatusText(err?.message || 'Nu am putut interpreta semnele.')
+      } finally {
+        isTranslating = false
+        cooldownUntil = Date.now() + COOLDOWN_AFTER_SEND_MS
+        if (!pausedRef.current && active) {
+          setPhase('listening')
+        }
+      }
+    }
 
     async function initCameraAndMediaPipe() {
       try {
@@ -144,7 +198,7 @@ export default function SignLanguagePanel({ onDetected }) {
           await videoRef.current.play()
         }
 
-        setStatusText('Se încarcă detecția mâinilor și a feței…')
+        setStatusText('Se încarcă MediaPipe HandLandmarker…')
 
         const vision = await FilesetResolver.forVisionTasks(
           import.meta.env.BASE_URL + 'mediapipe/wasm',
@@ -153,6 +207,7 @@ export default function SignLanguagePanel({ onDetected }) {
           baseOptions: {
             modelAssetPath:
               import.meta.env.BASE_URL + 'mediapipe/hand_landmarker.task',
+
           },
           runningMode: 'VIDEO',
           numHands: 2,
@@ -166,18 +221,8 @@ export default function SignLanguagePanel({ onDetected }) {
           return
         }
 
-        faceDetector = await FaceDetector.createFromOptions(vision, {
-          baseOptions: { modelAssetPath: import.meta.env.BASE_URL + 'mediapipe/blaze_face_short_range.tflite' },
-          runningMode: 'VIDEO',
-          minDetectionConfidence: 0.5,
-        })
-        if (!active) {
-          faceDetector.close()
-          return
-        }
-
         setMpReady(true)
-        setStatusText(WAITING_TEXT)
+        setStatusText('Mod continuu activ · Ridică mâinile în cadru pentru a comunica.')
 
         const detectLoop = () => {
           if (!active) return
@@ -186,53 +231,60 @@ export default function SignLanguagePanel({ onDetected }) {
 
           if (video && canvas && video.readyState >= 2 && video.currentTime !== lastVideoTime) {
             lastVideoTime = video.currentTime
-            const now = performance.now()
-            const results = landmarker.detectForVideo(video, now)
+            const now = Date.now()
+            const results = landmarker.detectForVideo(video, performance.now())
             const detected = results?.landmarks || []
             drawLandmarks(canvas, video, detected)
 
             const hasHands = detected.length > 0
-            const pose = detected.map(classifyHandPose).filter(Boolean).sort().join(' + ')
+            const pose = hasHands ? classifyHandPose(detected[0]) : ''
             setLiveGesture(pose || '')
 
-            if (!pausedRef.current && now - lastFaceCheckAt >= FACE_INTERVAL_MS) {
-              lastFaceCheckAt = now
-              const { detections } = faceDetector.detectForVideo(video, now)
-              if (detections.length === 1) lastFace = { points: detections[0].keypoints, time: now }
-              else if (detections.length > 1) lastFace = null
-            }
-
-            if (pausedRef.current) {
-              sequence = null
-              lastFace = null
-            } else {
-              if (sequence && now - sequence.lastSeenAt >= HANDS_ABSENT_COMMIT_MS) {
-                const { samples, headSamples } = sequence
-                sequence = null
-                setRecording(false)
-                setStatusText(WAITING_TEXT)
-                onDetectedRef.current?.(samples, headSamples)
-              }
-
+            // Dacă nu suntem în pauză, nu traducem deja și nu suntem în cooldown
+            if (!pausedRef.current && !isTranslating && now >= cooldownUntil) {
               if (hasHands) {
-                if (!sequence) {
-                  sequence = { lastSeenAt: now, lastSampleAt: -Infinity, samples: [], headSamples: [] }
-                  setRecording(true)
-                  setStatusText('Înregistrez. Coboară mâinile ca să închei secvența.')
+                lastHandsSeenAt = now
+
+                if (!isSigning) {
+                  isSigning = true
+                  signStartedAt = now
+                  gestureSequence = []
+                  capturedFrame = null
+                  setPhase('signing')
+                  setStatusText('● Te urmăresc… Coboară mâinile când ai terminat.')
                 }
 
-                sequence.lastSeenAt = now
-                if (now - sequence.lastSampleAt >= SAMPLE_INTERVAL_MS) {
-                  sequence.lastSampleAt = now
-                  const aspect = video.videoWidth / video.videoHeight
-                  sequence.samples.push(sampleHands(detected, results.handedness, aspect))
-                  const fingers = detected.map((hand) => [0, 4, 8, 12, 16, 20].map((index) => hand[index]))
-                  const head = lastFace && now - lastFace.time <= FACE_OCCLUSION_MS
-                    ? measureHeadRelation(fingers, lastFace.points, aspect)
-                    : null
-                  if (head) sequence.headSamples.push(head)
-                  if (sequence.samples.length > MAX_SAMPLES) sequence.samples.shift()
-                  if (sequence.headSamples.length > MAX_SAMPLES) sequence.headSamples.shift()
+                // Salvăm periodic gestul și cel mai recent cadru clar cu mâinile în imagine
+                if (now - lastSampleAt >= 350) {
+                  lastSampleAt = now
+                  capturedFrame = captureFrameBase64(video)
+                  if (pose && gestureSequence[gestureSequence.length - 1] !== pose) {
+                    gestureSequence.push(pose)
+                  }
+                }
+
+                // Dacă face semne continuu peste 5s, trimitem automat propoziția curentă
+                if (now - signStartedAt >= MAX_SIGN_DURATION_MS && capturedFrame) {
+                  const frameCopy = capturedFrame
+                  const gesturesCopy = [...gestureSequence]
+                  isSigning = false
+                  void commitSequence(frameCopy, gesturesCopy)
+                }
+              } else if (isSigning) {
+                // Mâinile au ieșit din cadru: dacă au stat ridicate suficient, trimitem după 1.2s
+                const silenceDuration = now - lastHandsSeenAt
+                const totalSignDuration = lastHandsSeenAt - signStartedAt
+
+                if (silenceDuration >= HANDS_ABSENT_COMMIT_MS) {
+                  isSigning = false
+                  if (totalSignDuration >= MIN_SIGN_DURATION_MS && capturedFrame) {
+                    const frameCopy = capturedFrame
+                    const gesturesCopy = [...gestureSequence]
+                    void commitSequence(frameCopy, gesturesCopy)
+                  } else {
+                    setPhase('listening')
+                    setStatusText('Mod continuu activ · Ridică mâinile în cadru pentru a comunica.')
+                  }
                 }
               }
             }
@@ -243,7 +295,6 @@ export default function SignLanguagePanel({ onDetected }) {
 
         rafRef.current = requestAnimationFrame(detectLoop)
       } catch {
-        streamRef.current?.getTracks().forEach((track) => track.stop())
         if (active) {
           setStatusText('Nu am putut porni camera sau MediaPipe. Verifică permisiunile.')
         }
@@ -254,9 +305,9 @@ export default function SignLanguagePanel({ onDetected }) {
 
     return () => {
       active = false
+      translationController.abort()
       cancelAnimationFrame(rafRef.current)
       landmarker?.close()
-      faceDetector?.close()
       streamRef.current?.getTracks().forEach((t) => t.stop())
     }
   }, [])
@@ -277,12 +328,17 @@ export default function SignLanguagePanel({ onDetected }) {
             : 'Se încarcă MediaPipe…'}
         </div>
 
-        {recording && (
+        {phase === 'signing' && (
           <div className="glas-sign-overlay">
-            <strong>Rezultatul apare după 2,5 secunde fără mâini în cadru.</strong>
+            <strong>● Te urmăresc… Coboară mâinile pentru a trimite</strong>
           </div>
         )}
 
+        {phase === 'translating' && (
+          <div className="glas-sign-overlay">
+            <strong>Ollama interpretează semnele…</strong>
+          </div>
+        )}
       </div>
 
       <div className="glas-sign-controls">
@@ -290,9 +346,9 @@ export default function SignLanguagePanel({ onDetected }) {
           type="button"
           className="glas-btn glas-btn-secondary"
           onClick={togglePause}
-          disabled={!mpReady}
+          disabled={!mpReady || phase === 'translating'}
         >
-          {paused ? 'Reia detectarea' : 'Pauză'}
+          {paused ? '▶️ Reia traducerea continuă' : '⏸️ Pauză semne'}
         </button>
 
         <span className="glas-mic-status" role="status">
