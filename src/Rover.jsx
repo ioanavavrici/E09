@@ -11,6 +11,23 @@ const arObjects = [
   { id: 'artifact-orb', label: 'Obiect demonstrativ' },
 ]
 
+function drawCameraFrame(canvas, context, video, rotate, maxWidth) {
+  if (rotate) {
+    canvas.width = Math.min(video.videoHeight, maxWidth)
+    canvas.height = Math.round((canvas.width * video.videoWidth) / video.videoHeight)
+    context.save()
+    context.translate(canvas.width / 2, canvas.height / 2)
+    context.rotate(Math.PI / 2)
+    context.drawImage(video, -canvas.height / 2, -canvas.width / 2, canvas.height, canvas.width)
+    context.restore()
+    return
+  }
+
+  canvas.width = Math.min(video.videoWidth, maxWidth)
+  canvas.height = Math.round((canvas.width * video.videoHeight) / video.videoWidth)
+  context.drawImage(video, 0, 0, canvas.width, canvas.height)
+}
+
 async function getCameraPermissionState() {
   try {
     if (!navigator.permissions?.query) return null
@@ -35,6 +52,7 @@ export default function Rover() {
   const [telemetryNote, setTelemetryNote] = useState('Camera locală activă')
   const [arOverlayEnabled, setArOverlayEnabled] = useState(false)
   const [arObjectId, setArObjectId] = useState(artifactId)
+  const [rotateCameraFrame, setRotateCameraFrame] = useState(false)
 
   const startCamera = useCallback(async ({ auto = false } = {}) => {
     const currentRequest = ++requestId.current
@@ -148,9 +166,7 @@ export default function Rover() {
       if (!active || sending || !context || !video?.videoWidth || video.readyState < 2) return
 
       sending = true
-      canvas.width = Math.min(video.videoWidth, 320)
-      canvas.height = Math.round((canvas.width * video.videoHeight) / video.videoWidth)
-      context.drawImage(video, 0, 0, canvas.width, canvas.height)
+      drawCameraFrame(canvas, context, video, rotateCameraFrame, 320)
       const frame = await new Promise((resolve) => {
         canvas.toBlob(resolve, 'image/jpeg', 0.42)
       })
@@ -180,7 +196,7 @@ export default function Rover() {
       active = false
       clearInterval(timer)
     }
-  }, [phase])
+  }, [phase, rotateCameraFrame])
 
   useEffect(() => {
     if (phase !== 'live' || !sensorActive) return undefined
@@ -252,6 +268,31 @@ export default function Rover() {
   }, [phase])
 
   useEffect(() => {
+    const video = videoRef.current
+    if (phase !== 'live' || !video) return undefined
+
+    function updateOrientation() {
+      if (!video.videoWidth || !video.videoHeight) return
+      const viewportLandscape = window.matchMedia('(orientation: landscape)').matches
+      const cameraLandscape = video.videoWidth > video.videoHeight
+      setRotateCameraFrame(viewportLandscape !== cameraLandscape)
+    }
+
+    video.addEventListener('loadedmetadata', updateOrientation)
+    window.addEventListener('resize', updateOrientation)
+    window.addEventListener('orientationchange', updateOrientation)
+    window.screen.orientation?.addEventListener('change', updateOrientation)
+    updateOrientation()
+
+    return () => {
+      video.removeEventListener('loadedmetadata', updateOrientation)
+      window.removeEventListener('resize', updateOrientation)
+      window.removeEventListener('orientationchange', updateOrientation)
+      window.screen.orientation?.removeEventListener('change', updateOrientation)
+    }
+  }, [phase])
+
+  useEffect(() => {
     const canConfirmArrival =
       phase === 'live' &&
       session.destination === artifactId &&
@@ -273,9 +314,7 @@ export default function Rover() {
         return
       }
 
-      canvas.width = Math.min(video.videoWidth, 640)
-      canvas.height = Math.round((canvas.width * video.videoHeight) / video.videoWidth)
-      context.drawImage(video, 0, 0, canvas.width, canvas.height)
+      drawCameraFrame(canvas, context, video, rotateCameraFrame, 640)
 
       const image = context.getImageData(0, 0, canvas.width, canvas.height)
       const qr = jsQR(image.data, image.width, image.height)
@@ -297,14 +336,14 @@ export default function Rover() {
     }, 300)
 
     return () => clearInterval(timer)
-  }, [phase, session.commandId, session.destination, session.status, send])
+  }, [phase, rotateCameraFrame, session.commandId, session.destination, session.status, send])
 
   if (phase === 'live') {
     return (
       <main className="rover-fullscreen">
         <video
           ref={videoRef}
-          className="rover-video"
+          className={`rover-video${rotateCameraFrame ? ' rover-video-rotated' : ''}`}
           autoPlay
           muted
           playsInline
