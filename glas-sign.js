@@ -1,3 +1,4 @@
+import { childMuseumFallback, findChildMuseumReply, getChildMuseumContext } from './src/child-museum-knowledge.js'
 import { findMuseumReply, museumFacts } from './src/cucuteni-knowledge.js'
 
 const DEFAULT_OLLAMA_URL = 'http://127.0.0.1:11434'
@@ -101,18 +102,23 @@ export function createGlasSignTranslator(env = {}) {
       throw error
     }
 
-    const styleNote = profile === 'child'
-      ? 'Adaptează explicația pe înțelesul unui copil de 8-10 ani, jucăuș și simplu.'
-      : profile === 'teen'
-        ? 'Adaptează explicația pentru un adolescent, dinamic și interesant.'
-        : 'Folosește un ton clar, prietenos și informativ.'
+    const isChild = profile === 'child'
+    const exhibitReply = isChild ? findChildMuseumReply(cleanQuestion) : undefined
+    if (exhibitReply) return { reply: exhibitReply }
+    const fallbackReply = isChild ? childMuseumFallback : findMuseumReply(cleanQuestion)
+    const styleNote = profile === 'teen'
+      ? 'Adaptează explicația pentru un adolescent, dinamic și interesant.'
+      : 'Folosește un ton clar, prietenos și informativ.'
 
     const recentMessages = Array.isArray(history)
-      ? history.slice(-6).map((message) => ({
+      ? history.slice(isChild ? -4 : -6).map((message) => ({
         role: message.role === 'user' ? 'user' : 'assistant',
-        content: String(message.text || ''),
+        content: isChild ? String(message.text || '').slice(0, 360) : String(message.text || ''),
       }))
       : []
+    const museumContext = isChild
+      ? getChildMuseumContext(cleanQuestion, recentMessages)
+      : MUSEUM_CONTEXT + '\n' + styleNote
 
     let response
     try {
@@ -123,23 +129,24 @@ export function createGlasSignTranslator(env = {}) {
         body: JSON.stringify({
           model: ollamaModel,
           stream: false,
-          options: { temperature: 0.5 },
+          options: isChild ? { temperature: 0.45, num_predict: 64 } : { temperature: 0.5 },
           messages: [
-            { role: 'system', content: `${MUSEUM_CONTEXT}\n${styleNote}` },
+            { role: 'system', content: museumContext },
             ...recentMessages,
             { role: 'user', content: cleanQuestion },
           ],
         }),
       })
     } catch {
-      return { reply: findMuseumReply(cleanQuestion) }
+      return { reply: fallbackReply }
     }
 
-    if (!response.ok) return { reply: findMuseumReply(cleanQuestion) }
+    if (!response.ok) return { reply: fallbackReply }
 
     const data = await response.json().catch(() => null)
-    const reply = String(data?.message?.content || '').trim() || findMuseumReply(cleanQuestion)
-    return { reply }
+    const reply = String(data?.message?.content || '').trim() || fallbackReply
+    const mentionsVase = isChild && /\b(?:vas(?:ul)?|vase(?:le)?|vaz[aăe]|cucuteni)\b/i.test(reply)
+    return { reply: mentionsVase ? fallbackReply : reply }
   }
 
   return {

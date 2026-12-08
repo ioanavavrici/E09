@@ -45,22 +45,6 @@
   background-size: 100% 100%, 100% 100%, 24px 24px;
 }
 
-.glas-welcome[data-profile='child'] {
-  --accent: var(--pal-terracotta);
-}
-
-.glas-welcome[data-profile='teen'] {
-  --accent: var(--pal-teal);
-}
-
-.glas-welcome[data-profile='adult'] {
-  --accent: var(--pal-earth);
-}
-
-.glas-welcome[data-profile='sign'] {
-  --accent: var(--pal-teal);
-}
-
 .glas-welcome-shell {
   position: relative;
   overflow: hidden;
@@ -154,11 +138,6 @@
   box-shadow: 0 3px 8px rgba(63, 107, 118, 0.1);
 }
 
-.glas-hero-tag::before {
-  content: '🏺';
-  font-size: 0.95rem;
-}
-
 .glas-hero h1 {
   font-size: clamp(2.1rem, 4.8vw, 3rem);
   font-weight: 800;
@@ -173,25 +152,6 @@
   color: var(--ink-secondary);
   font-size: clamp(1rem, 2vw, 1.12rem);
   line-height: 1.55;
-}
-
-.glas-proposal-banner {
-  margin: 0 auto clamp(24px, 4vw, 32px);
-  padding: 18px 22px;
-  max-width: 600px;
-  border-radius: 24px;
-  background: #f5f0e6;
-  border: 1.5px dashed rgba(144, 118, 89, 0.48);
-  display: grid;
-  gap: 12px;
-  justify-items: center;
-}
-
-.glas-proposal-actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 10px;
 }
 
 .glas-profile-grid {
@@ -235,30 +195,11 @@
   --card-btn-shadow: #6e3527;
 }
 
-.glas-profile-card[data-card-profile='child'] .glas-profile-badge::before {
-  content: '🧸 ';
-}
-
-.glas-profile-card[data-card-profile='teen'] {
-  background: linear-gradient(160deg, #eef5f7 0%, #e0ecef 100%);
-  border-color: rgba(63, 107, 118, 0.32);
-  --card-accent: var(--pal-teal);
-  --card-btn-shadow: #2b4b53;
-}
-
-.glas-profile-card[data-card-profile='teen'] .glas-profile-badge::before {
-  content: '🔍 ';
-}
-
 .glas-profile-card[data-card-profile='adult'] {
   background: linear-gradient(160deg, #f7f2eb 0%, #ede4d8 100%);
   border-color: rgba(95, 58, 30, 0.32);
   --card-accent: var(--pal-earth);
   --card-btn-shadow: #3f2613;
-}
-
-.glas-profile-card[data-card-profile='adult'] .glas-profile-badge::before {
-  content: '📜 ';
 }
 
 .glas-profile-card[data-card-profile='sign'] {
@@ -268,34 +209,9 @@
   --card-btn-shadow: #2b4b53;
 }
 
-.glas-profile-card[data-card-profile='sign'] .glas-profile-badge::before {
-  content: '🤟 ';
-}
-
-.glas-profile-card[data-selected='true'] {
-  border-color: var(--card-accent);
-  box-shadow:
-    0 0 0 4px rgba(145, 74, 56, 0.14),
-    0 16px 28px -8px rgba(95, 58, 30, 0.22);
-}
-
 .glas-profile-top {
   display: grid;
   gap: 8px;
-}
-
-.glas-profile-badge {
-  align-self: start;
-  width: fit-content;
-  padding: 5px 13px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.92);
-  color: var(--card-accent);
-  border: 1px solid rgba(95, 58, 30, 0.14);
-  font-size: 0.8rem;
-  font-weight: 800;
-  letter-spacing: 0.02em;
-  box-shadow: 0 2px 6px rgba(59, 34, 16, 0.05);
 }
 
 .glas-profile-card h2 {
@@ -339,23 +255,6 @@
   border-bottom-width: 1px;
 }
 
-.glas-welcome-footer {
-  margin-top: clamp(24px, 4vw, 34px);
-  padding-top: 18px;
-  border-top: 1.5px dashed rgba(144, 118, 89, 0.34);
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-}
-
-.glas-status-note {
-  font-size: 0.9rem;
-  font-weight: 700;
-  color: var(--pal-sand);
-}
-
 /* Tabletă Portret (ex. iPad 768px - 1024px) */
 @media (min-width: 640px) and (max-width: 1024px) {
   .glas-welcome {
@@ -367,7 +266,6 @@
   }
 
   .glas-profile-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 16px;
   }
 

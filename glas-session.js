@@ -1,4 +1,3 @@
-import { createGlasTts } from './glas-tts.js'
 import { createRoverHardware } from './rover-hardware.js'
 import { createGlasSignTranslator } from './glas-sign.js'
 import { MsEdgeTTS, OUTPUT_FORMAT } from 'msedge-tts'
@@ -43,6 +42,7 @@ function sanitizeTextForTts(raw) {
     .slice(0, 1200)
 }
 
+const GLAS_VOICE = 'ro-RO-AlinaNeural'
 const ttsCache = new Map()
 let ttsQueue = Promise.resolve()
 
@@ -60,13 +60,13 @@ function synthesizeEdgeRomanian(text) {
     const edgeTts = new MsEdgeTTS()
     try {
       await edgeTts.setMetadata(
-        'ro-RO-AlinaNeural',
+        GLAS_VOICE,
         OUTPUT_FORMAT.AUDIO_24KHZ_48KBITRATE_MONO_MP3,
       )
 
       const { audioStream } = edgeTts.toStream(clean, {
-        rate: '+16%',
-        pitch: '+3Hz',
+        rate: '-8%',
+        pitch: '+0Hz',
       })
 
       const chunks = []
@@ -117,7 +117,6 @@ export default function glasSession(options = {}) {
     },
   })
 
-  const tts = createGlasTts(options.env)
   const signTranslator = createGlasSignTranslator(options.env)
   session = {
     ...session,
@@ -281,7 +280,7 @@ export default function glasSession(options = {}) {
       }
       return sendJson(response, 200, {
         configured: true,
-        modelId: 'ro-RO-AlinaNeural',
+        modelId: GLAS_VOICE,
       })
     })
 
@@ -305,16 +304,8 @@ export default function glasSession(options = {}) {
           return sendJson(response, 400, { error: 'Lipsește textul pentru voce.' })
         }
 
-        let audioBuffer
-        try {
-          audioBuffer = await synthesizeEdgeRomanian(cleanText)
-        } catch {
-          if (tts.isConfigured) {
-            audioBuffer = await tts.synthesize(cleanText)
-          } else {
-            throw new Error('Serviciul vocal AlinaNeural este indisponibil.')
-          }
-        }
+        const audioBuffer = await synthesizeEdgeRomanian(cleanText)
+        if (!audioBuffer.length) throw new Error('Vocea GLAS este indisponibilă.')
 
         response.statusCode = 200
         response.setHeader('Content-Type', 'audio/mpeg')

@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { getExhibitFactAudio, getExhibitFacts, glasPlaybackRate } from './child-museum-knowledge'
 
 const roverImage = `${import.meta.env.BASE_URL}glas-rover.png`
 
@@ -57,32 +58,48 @@ function sampleLocalPalette(ctx, width, height, xPercent, yPercent) {
   }
 }
 
-function getChildDifferences(exhibit) {
+const differenceTypes = ['cat', 'star', 'car']
+
+function choosePositions(previous = []) {
+  const cells = [0, 1, 2, 3]
+  for (let i = cells.length - 1; i > 0; i -= 1) {
+    const swap = Math.floor(Math.random() * (i + 1))
+    ;[cells[i], cells[swap]] = [cells[swap], cells[i]]
+  }
+  // Three objects and four cells guarantee a rotation that moves every object.
+  const offset = cells.findIndex((_, shift) =>
+    previous.every(({ cell }, index) => cell !== cells[(index + shift) % cells.length]),
+  )
+  return differenceTypes.map((_, index) => {
+    const cell = cells[(index + offset) % cells.length]
+    return { cell, x: 25 + (cell % 2) * 50 + (Math.random() - 0.5) * 8,
+      y: 25 + Math.floor(cell / 2) * 50 + (Math.random() - 0.5) * 8 }
+  })
+}
+
+function getChildDifferences(exhibit, positions) {
   const title = exhibit?.titlu || 'exponat'
   return [
     {
       id: 'diff-cat',
       type: 'cat',
-      x: 26,
-      y: 78,
+      ...positions[0],
       title: 'Pisicuța camuflată',
       hint: `Bravo! Ai observat pisicuța ascunsă în culorile lucrării „${title}”!`,
     },
     {
       id: 'diff-star',
       type: 'star',
-      x: 74,
-      y: 22,
-      title: 'Steaua sculptată în fundal',
+      ...positions[1],
+      title: 'Steaua camuflată',
       hint: 'Excelent! Steaua se confunda cu fundalul, dar ai găsit-o!',
     },
     {
       id: 'diff-car',
       type: 'car',
-      x: 73,
-      y: 79,
-      title: 'Mașinuța camuflată jos',
-      hint: 'Super ochi de detectiv! Ai găsit și mașinuța ascunsă în colțul drept.',
+      ...positions[2],
+      title: 'Mașinuța camuflată',
+      hint: 'Super ochi de detectiv! Ai găsit și mașinuța camuflată.',
     },
   ]
 }
@@ -190,13 +207,38 @@ function getAdultQuestions(exhibit) {
   ]
 }
 
-export default function MissionChallenge({ profile, exhibit, onReset }) {
+export default function MissionChallenge({ profile, exhibit, onReset, onSpeakFact, onStopFact }) {
   const isChild = profile === 'child'
   const imageSrc = exhibit?.imagine
     ? `${import.meta.env.BASE_URL}${exhibit.imagine}`
     : roverImage
 
-  const differences = getChildDifferences(exhibit)
+  const [positions, setPositions] = useState(choosePositions)
+  const differences = getChildDifferences(exhibit, positions)
+  const facts = getExhibitFacts(exhibit?.id)
+  const factCursor = useRef(0)
+  const factAudio = useRef(null)
+  const factRequest = useRef(0)
+  const preparedFactAudio = useRef([])
+  const [factText, setFactText] = useState('')
+  const [factPending, setFactPending] = useState(false)
+
+  useEffect(() => {
+    if (!isChild || !exhibit?.id) return undefined
+    const audio = facts.map((_, index) => {
+      const element = new Audio()
+      element.preload = 'auto'
+      element.src = import.meta.env.BASE_URL + getExhibitFactAudio(exhibit.id, index)
+      return element
+    })
+    preparedFactAudio.current = audio
+    return () => {
+      factRequest.current += 1
+      for (const element of audio) element.pause()
+      factAudio.current = null
+      preparedFactAudio.current = []
+    }
+  }, [exhibit?.id, facts, isChild])
   const [palettes, setPalettes] = useState(DEFAULT_PALETTES)
   const [foundIds, setFoundIds] = useState([])
   const [childFeedback, setChildFeedback] = useState(
@@ -224,13 +266,13 @@ export default function MissionChallenge({ profile, exhibit, onReset }) {
         canvas.height = h
         const ctx = canvas.getContext('2d', { willReadFrequently: true })
         if (!ctx) return
-        ctx.drawImage(img, 0, 0, w, h)
-
-        setPalettes({
-          cat: sampleLocalPalette(ctx, w, h, 26, 78),
-          star: sampleLocalPalette(ctx, w, h, 74, 22),
-          car: sampleLocalPalette(ctx, w, h, 73, 79),
-        })
+        const cropWidth = Math.min(img.naturalWidth, img.naturalHeight * w / h)
+        const cropHeight = Math.min(img.naturalHeight, img.naturalWidth * h / w)
+        ctx.drawImage(img, (img.naturalWidth - cropWidth) / 2, (img.naturalHeight - cropHeight) / 2,
+          cropWidth, cropHeight, 0, 0, w, h)
+        setPalettes(Object.fromEntries(positions.map(({ x, y }, index) =>
+          [differenceTypes[index], sampleLocalPalette(ctx, w, h, x, y)],
+        )))
       } catch {
         // păstrăm paleta implicită dacă imaginea e blocată CORS
       }
@@ -240,13 +282,42 @@ export default function MissionChallenge({ profile, exhibit, onReset }) {
     return () => {
       cancelled = true
     }
-  }, [imageSrc, isChild])
+  }, [imageSrc, isChild, positions])
+
+  async function playNextFact() {
+    if (!facts.length) return
+    const index = factCursor.current % facts.length
+    const fact = facts[index]
+    const request = ++factRequest.current
+    factCursor.current += 1
+    setFactPending(true)
+    try {
+      if (onSpeakFact) {
+        await onSpeakFact(fact, import.meta.env.BASE_URL + getExhibitFactAudio(exhibit.id, index))
+      } else {
+        factAudio.current?.pause()
+        const audio = preparedFactAudio.current[index]
+        audio.currentTime = 0
+        audio.playbackRate = glasPlaybackRate
+        factAudio.current = audio
+        await audio.play()
+      }
+    } catch {
+      // Keep the written fact available if playback fails.
+    } finally {
+      if (factRequest.current === request) {
+        setFactPending(false)
+        setFactText(fact)
+      }
+    }
+  }
 
   function handleSpotDifference(diff) {
     if (foundIds.includes(diff.id)) return
     const next = [...foundIds, diff.id]
     setFoundIds(next)
     setChildFeedback(diff.hint)
+    if (next.length <= facts.length && factCursor.current < next.length) playNextFact()
   }
 
   const allFound = foundIds.length === differences.length
@@ -272,6 +343,15 @@ export default function MissionChallenge({ profile, exhibit, onReset }) {
           <strong>„{exhibit?.titlu}”</strong>. În imaginea din dreapta sunt ascunse{' '}
           <strong>o pisicuță, o stea și o mașinuță</strong> în aceleași culori cu pictura. Atinge-le!
         </p>
+
+        {facts.length > 0 && (
+          <div className="glas-exhibit-facts">
+            <button type="button" className="glas-btn glas-btn-secondary" onClick={playNextFact}>
+              {factText ? 'Ascultă încă o curiozitate' : 'Ascultă o curiozitate'}
+            </button>
+            {(factPending || factText) && <p role="status">{factPending ? 'Pregătesc vocea…' : factText}</p>}
+          </div>
+        )}
 
         <div className="glas-diff-board">
           <figure className="glas-diff-card">
@@ -338,6 +418,14 @@ export default function MissionChallenge({ profile, exhibit, onReset }) {
             className="glas-btn glas-btn-secondary"
             onClick={() => {
               setFoundIds([])
+              setPositions(choosePositions)
+              factRequest.current += 1
+              setFactPending(false)
+              factCursor.current = 0
+              factAudio.current?.pause()
+              factAudio.current = null
+              onStopFact?.()
+              setFactText('')
               setChildFeedback('Joc resetat! Caută din nou pisicuța, steaua și mașinuța camuflate.')
               onReset?.()
             }}

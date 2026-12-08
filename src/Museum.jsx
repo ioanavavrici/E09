@@ -426,7 +426,7 @@ export default function Museum({ onBack, profile = 'adult' }) {
       <header className="museum-header">
         <div>
           <p className="museum-eyebrow">GLAS · muzeu digital</p>
-          <h1>Muzeul AR Cucuteni</h1>
+          <h1>Muzeul AR</h1>
           <p>Alege un exponat 3D sau selectează roverul pentru perspectiva lui. AR folosește camera tabletei; fluxul camerei roverului este doar previzualizare.</p>
           <p className="museum-ar-guidance">
             {isAppleMobile
@@ -450,7 +450,7 @@ export default function Museum({ onBack, profile = 'adult' }) {
                 >
                   <img
                     src={`${import.meta.env.BASE_URL}glas-rover.png`}
-                    alt={`Deschide ${museumState.selectedObject} în Apple AR`}
+                    alt="Deschide exponatul în Apple AR"
                   />
                 </a>
                 <span>Deschide în Apple AR Quick Look</span>
@@ -482,11 +482,11 @@ export default function Museum({ onBack, profile = 'adult' }) {
         <div className="museum-view-card">
           <div className="museum-view-toolbar">
             <strong>{museumState.perspective === 'robot' ? 'Perspectiva roverului' : 'Vederea încăperii'}</strong>
-            <span>Apasă pe vas, artefact sau rover pentru a selecta</span>
+            <span>Atinge un exponat sau roverul pentru a-l selecta</span>
           </div>
           <canvas ref={canvasRef} className="museum-canvas" aria-label="Muzeu 3D interactiv" />
           <div className="museum-scene-legend">
-            <span><i className="museum-dot museum-dot-clay" /> Vas Cucuteni</span>
+            <span><i className="museum-dot museum-dot-clay" /> {profile === 'child' ? 'Exponat 3D' : 'Vas Cucuteni'}</span>
             <span><i className="museum-dot museum-dot-robot" /> Rover GLAS</span>
             <span><i className="museum-dot museum-dot-orb" /> Obiect demonstrativ</span>
           </div>
@@ -562,7 +562,7 @@ export default function Museum({ onBack, profile = 'adult' }) {
                 key={`${profile}-${selectedExhibit.id}`}
                 profile={profile}
                 exhibit={selectedExhibit}
-                onReset={() => setBucovinaChallengeOpen(false)}
+                onReset={profile === 'child' ? undefined : () => setBucovinaChallengeOpen(false)}
               />
             )}
           </section>
@@ -628,7 +628,6 @@ export default function Museum({ onBack, profile = 'adult' }) {
       </section>
 
       <p className="museum-footnote">
-        Cucuteni rămâne misiunea principală. Galeria Bucovina și jocurile ei sunt o colecție separată.
         În AR, mută camera până apare reticulul, apoi atinge ecranul pentru a plasa exponatul pe suprafața detectată.
       </p>
     </main>

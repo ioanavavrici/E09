@@ -60,6 +60,38 @@
   gap: 20px;
 }
 
+.glas-chat-with-game {
+  align-items: start;
+}
+
+.glas-chat-with-game > .glas-surface-card { min-width: 0; }
+.glas-game-link { text-decoration: none; }
+
+.glas-game-exhibit {
+  display: grid;
+  gap: 6px;
+  font-weight: 700;
+}
+
+.glas-game-exhibit select {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--profile-border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+}
+
+@media (min-width: 1100px) {
+  .glas-chat.glas-chat-with-game {
+    max-width: 1340px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .glas-chat-with-game > .glas-chat-topbar { grid-column: 1 / -1; }
+}
+
 /* Carduri stil vitrină muzeală */
 .glas-surface-card {
   position: relative;
@@ -202,6 +234,36 @@
   }
 }
 
+.glas-chat-page[data-profile='child'] .glas-chat-header { margin-bottom: 8px; }
+
+.glas-chat-page[data-profile='child'] .glas-header-avatar {
+  width: 52px;
+  height: 52px;
+  padding: 4px;
+  border-radius: 14px;
+}
+
+.glas-chat-page[data-profile='child'] .glas-audio-bar {
+  gap: 8px;
+  padding: 0;
+  margin-bottom: 12px;
+  border: 0;
+  background: transparent;
+}
+
+.glas-chat-page[data-profile='child'] .glas-audio-bar .glas-btn {
+  padding: 6px 12px;
+  font-size: 0.88rem;
+}
+
+.glas-chat-page[data-profile='child'] .glas-mic-status {
+  width: auto;
+  margin-left: 0;
+  padding: 3px 8px;
+}
+
+.glas-replay-greeting { margin-left: 8px; }
+
 /* Zona conversației – container dedicat cu profunzime */
 .glas-messages {
   display: flex;
@@ -215,13 +277,13 @@
   box-shadow: inset 0 2px 8px rgba(59, 34, 16, 0.06);
   max-height: 44dvh;
   overflow-y: auto;
-  scroll-behavior: smooth;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
 }
 
 .glas-msg-row {
   display: flex;
+  flex: 0 0 auto;
   align-items: flex-end;
   gap: 10px;
   width: 100%;
@@ -472,127 +534,6 @@
   gap: 10px;
 }
 
-/* Navigation & 3-step travel indicator */
-.glas-nav-header {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  margin-top: 4px;
-  margin-bottom: 16px;
-}
-
-.glas-nav-header h2 {
-  font-size: 1.28rem;
-  font-weight: 800;
-  color: var(--pal-earth);
-}
-
-.glas-nav-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  align-items: center;
-}
-
-.glas-stepper {
-  list-style: none;
-  margin: 14px 0 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 12px;
-}
-
-@media (min-width: 640px) {
-  .glas-stepper {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-
-.glas-step {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 14px 16px;
-  border-radius: 18px;
-  background: #f3efe6;
-  border: 1.5px solid rgba(144, 118, 89, 0.34);
-  transition: all 0.2s ease;
-}
-
-.glas-step[data-step-state='active'] {
-  background: #e5eff2;
-  border-color: var(--pal-teal);
-  box-shadow: 0 6px 14px -4px rgba(63, 107, 118, 0.22);
-}
-
-.glas-step[data-step-state='done'] {
-  background: #f5e8e4;
-  border-color: var(--pal-terracotta);
-}
-
-.glas-step-num {
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-  font-weight: 800;
-  background: #ffffff;
-  border: 1.5px solid rgba(144, 118, 89, 0.45);
-  color: var(--pal-earth);
-}
-
-.glas-step[data-step-state='active'] .glas-step-num {
-  background: var(--pal-teal);
-  border-color: var(--pal-teal);
-  color: #ffffff;
-}
-
-.glas-step[data-step-state='done'] .glas-step-num {
-  background: var(--pal-terracotta);
-  border-color: var(--pal-terracotta);
-  color: #ffffff;
-}
-
-.glas-step-copy {
-  display: grid;
-  gap: 2px;
-}
-
-.glas-step-copy strong {
-  font-size: 0.96rem;
-  color: var(--ink);
-}
-
-.glas-step-copy span {
-  font-size: 0.84rem;
-  font-weight: 700;
-  color: var(--ink-muted);
-}
-
-.glas-nav-status {
-  margin-top: 14px;
-  padding: 13px 16px;
-  border-radius: 16px;
-  background: #f3efe6;
-  border: 1px solid rgba(144, 118, 89, 0.35);
-}
-
-.glas-nav-status[data-status='error'] {
-  background: #f9e2de;
-  border-color: var(--pal-terracotta);
-}
-
-.glas-nav-meta {
-  margin-top: 4px;
-  font-size: 0.85rem;
-  color: var(--ink-muted);
-}
-
 /* Mission Challenge per profile */
 .glas-mission {
   margin-top: 18px;
@@ -797,6 +738,15 @@
   color: #ffffff;
 }
 
+.glas-exhibit-facts {
+  margin-block: 12px;
+}
+
+.glas-exhibit-facts p {
+  margin-top: 8px;
+  line-height: 1.45;
+}
+
 .glas-mission-footer {
   margin-top: 18px;
 }
@@ -989,8 +939,7 @@
     min-height: 210px;
     max-height: clamp(230px, 38dvh, 340px);
     overflow-y: auto;
-    scroll-behavior: smooth;
-    overscroll-behavior: contain;
+      overscroll-behavior: contain;
     -webkit-overflow-scrolling: touch;
   }
 
