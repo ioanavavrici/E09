@@ -1,48 +1,29 @@
-import { useEffect, useRef, useState } from 'react'
-import MissionChallenge from './MissionChallenge'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import CucuteniChallenge from './CucuteniChallenge'
+import { findMuseumReply } from './cucuteni-knowledge'
 import Welcome from './Welcome'
 import useGlasSession from './useGlasSession'
 import './Chat.css'
 
+const Museum = lazy(() => import('./Museum.jsx'))
+const SignLanguagePanel = lazy(() => import('./SignLanguagePanel.jsx'))
 const roverImage = `${import.meta.env.BASE_URL}glas-rover.png`
 
 const profileLabels = {
   child: 'Mod: Copil',
   teen: 'Mod: Adolescent',
   adult: 'Mod: Adult',
+  sign: 'Mod: Gesturi',
 }
 
-const prompts = ['Din ce e făcut vasul?', 'Ce decor are vasul?']
+const prompts = [
+  'Din ce e făcut vasul?',
+  'Ce decor are vasul?',
+  'Ce pot vedea în colecția Bucovina?',
+  'Unde este Muzeul de Istorie?',
+]
+const basicMessages = ['Bună ziua!', 'Mulțumesc!', 'Nu am înțeles.', 'Am nevoie de ajutor.']
 const activation = /\bhei[\s,.-]+glas\b/i
-
-function getReply(question, profile) {
-  const text = question.toLocaleLowerCase('ro-RO')
-  const facts = []
-
-  if (/material|făcut|facut|lut|ceramic/.test(text)) {
-    facts.push('Vasul din misiunea noastră este făcut din lut.')
-  }
-
-  if (/decor|spiral|model|motiv/.test(text)) {
-    facts.push('Pe vasul din misiunea noastră apare o spirală repetată.')
-  }
-
-  if (!facts.length) {
-    return 'Poți să mă întrebi despre materialul sau decorul vasului.'
-  }
-
-  const answer = facts.join(' ')
-
-  if (profile === 'child') {
-    return `${answer} Încearcă să urmărești forma cu degetul!`
-  }
-
-  if (profile === 'teen') {
-    return `Indiciu pentru dosar: ${answer}`
-  }
-
-  return answer
-}
 
 function getTravelSteps(status) {
   const sentState =
@@ -93,18 +74,32 @@ function getTravelSteps(status) {
   ]
 }
 
-function Chat({ profile, onBack }) {
+function Chat({ profile, onBack, onOpenMuseum }) {
   const { session, connectionError, send } = useGlasSession()
   const [question, setQuestion] = useState('')
   const [voiceEnabled, setVoiceEnabled] = useState(true)
   const [voiceNote, setVoiceNote] = useState('')
+  const [chatNote, setChatNote] = useState('')
+  const [signStatus, setSignStatus] = useState('')
+  const [signResources, setSignResources] = useState(null)
+  const [personalSignExamples, setPersonalSignExamples] = useState({})
+  const [selectedSign, setSelectedSign] = useState('')
+  const [newSignLabel, setNewSignLabel] = useState('')
+  const [exampleLabel, setExampleLabel] = useState(null)
   const [armed, setArmed] = useState(false)
   const [micStatus, setMicStatus] = useState('Microfon oprit')
   const [navigationError, setNavigationError] = useState('')
   const [sendingDestination, setSendingDestination] = useState(false)
   const [messages, setMessages] = useState([
-    { id: 0, role: 'GLAS', text: 'Salut! Ce vrei să afli despre vasul Cucuteni?' },
+    {
+      id: 0,
+      role: 'GLAS',
+      text: profile === 'sign'
+        ? 'Poți comunica prin gesturi sau poți scrie o întrebare despre muzeu.'
+        : 'Salut! Ce vrei să afli despre vasul Cucuteni?',
+    },
   ])
+  const chatController = useRef(new AbortController())
 
   const microphone = useRef({
     recognition: null,
@@ -125,6 +120,37 @@ function Chat({ profile, onBack }) {
   const nextMessageId = useRef(1)
   const Recognition =
     window.SpeechRecognition || window.webkitSpeechRecognition
+
+  useEffect(() => {
+    if (profile !== 'sign') return undefined
+    let active = true
+
+    Promise.all([
+      import('./lsr-reference-examples.json'),
+      import('./lsr-head-references.json'),
+      import('./lsr-demo.js'),
+      import('./lsr-head.js'),
+    ]).then(([references, headReferences, demo, head]) => {
+      if (!active) return
+      const resources = {
+        referenceExamples: references.default,
+        headReferences: headReferences.default,
+        ...demo,
+        ...head,
+      }
+      setSignResources(resources)
+      setPersonalSignExamples(
+        resources.readSignExamples(window.localStorage, resources.referenceExamples),
+      )
+      setSelectedSign(Object.keys(resources.referenceExamples)[0] || '')
+    }).catch(() => {
+      if (active) setSignStatus('Nu am putut încărca vocabularul LSR.')
+    })
+
+    return () => {
+      active = false
+    }
+  }, [profile])
 
   function stopAudioPlayback() {
     const audio = audioPlayback.current
@@ -194,8 +220,10 @@ function Chat({ profile, onBack }) {
   useEffect(() => {
     const mic = microphone.current
     const audio = audioPlayback.current
+    const chatRequest = chatController.current
 
     return () => {
+      chatRequest.abort()
       mic.armed = false
       mic.speaking = false
       clearTimeout(mic.timer)
@@ -287,23 +315,107 @@ function Chat({ profile, onBack }) {
     }
   }
 
-  function sendQuestion(value) {
+  async function sendQuestion(value) {
     const text = value.trim()
     if (!text) return
 
-    const answer = getReply(text, profile)
     const userId = nextMessageId.current++
     const botId = nextMessageId.current++
+    const localAnswer = findMuseumReply(text)
 
-    // Display text immediately in chat before generating audio
     setMessages((previous) => [
       ...previous,
       { id: userId, role: 'Tu', text },
-      { id: botId, role: 'GLAS', text: answer },
+      { id: botId, role: 'GLAS', text: 'Caut în informațiile muzeului…' },
     ])
     setQuestion('')
 
-    void speakAnswer(answer)
+    let answer = localAnswer
+    try {
+      const response = await fetch('/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        signal: chatController.current.signal,
+        body: JSON.stringify({
+          question: text,
+          profile,
+          history: messages.slice(-8).map((message) => ({
+            role: message.role === 'Tu' ? 'user' : 'assistant',
+            text: message.text,
+          })),
+        }),
+      })
+      const payload = await response.json().catch(() => ({}))
+      if (!response.ok) {
+        throw new Error(payload.error || `Chat HTTP ${response.status}`)
+      }
+      if (typeof payload.reply !== 'string' || !payload.reply.trim()) {
+        throw new Error('Serverul nu a returnat un răspuns.')
+      }
+      answer = payload.reply
+      setChatNote('')
+    } catch (error) {
+      if (error?.name === 'AbortError') return
+      setChatNote(`Folosesc răspunsul local: ${error.message}`)
+    }
+
+    setMessages((previous) => previous.map((message) =>
+      message.id === botId ? { ...message, text: answer } : message,
+    ))
+    if (profile !== 'sign') void speakAnswer(answer)
+  }
+
+  function addSignLabel() {
+    const label = newSignLabel.trim()
+    if (!label || !signResources) return
+
+    const example = signResources.prepareSignExample(exampleLabel?.samples || [])
+    if (!example) {
+      setSignStatus('Nu am putut salva gestul. Înregistrează o secvență clară și încearcă din nou.')
+      return
+    }
+
+    const updated = {
+      ...personalSignExamples,
+      [label]: [...(personalSignExamples[label] || []), example].slice(-6),
+    }
+    if (!signResources.saveSignExamples(window.localStorage, updated)) {
+      setSignStatus('Nu am putut salva gestul în memoria acestui dispozitiv.')
+      return
+    }
+
+    setPersonalSignExamples(updated)
+    setSelectedSign(label)
+    setNewSignLabel('')
+    setExampleLabel(null)
+    setSignStatus(`Am salvat gestul „${label}” pe acest dispozitiv.`)
+  }
+
+  function recognizeSequence(samples, headSamples) {
+    if (!signResources) return
+
+    const input = signResources.prepareSignExample(samples)
+    const headContext = {
+      head: signResources.summarizeHeadRelation(headSamples),
+      references: signResources.headReferences,
+    }
+    const label = signResources.recognizeCameraSign(samples, input, signExamples, headContext)
+
+    if (exampleLabel) {
+      setExampleLabel({ ...exampleLabel, samples, headSamples })
+      setSignStatus(label
+        ? `Gest detectat: „${label}”. Îl poți eticheta și salva mai jos.`
+        : 'Secvență înregistrată. Introdu-i o etichetă pentru a o salva.')
+      return
+    }
+
+    if (label) {
+      setSelectedSign(label)
+      setSignStatus(`Gest recunoscut: „${label}”.`)
+      void sendQuestion(label)
+    } else {
+      setSignStatus('Nu am recunoscut gestul. Încearcă din nou sau salvează-l cu o etichetă.')
+    }
   }
 
   function startListening() {
@@ -418,6 +530,19 @@ function Chat({ profile, onBack }) {
   const navigationActive =
     session.status === 'requested' || session.status === 'in_transit'
   const travelSteps = getTravelSteps(session.status)
+  const signVocabulary = signResources
+    ? [...new Set([
+      ...Object.keys(signResources.referenceExamples),
+      ...Object.keys(personalSignExamples),
+    ])]
+    : []
+  const signExamples = Object.fromEntries(signVocabulary.map((label) => [
+    label,
+    [
+      ...(signResources?.referenceExamples[label] || []),
+      ...(personalSignExamples[label] || []),
+    ],
+  ]))
 
   return (
     <div className="glas-chat-page" data-profile={profile}>
@@ -435,6 +560,9 @@ function Chat({ profile, onBack }) {
             <span className="glas-pill glas-profile-indicator">
               {profileLabels[profile] || profile}
             </span>
+            <button type="button" className="glas-btn glas-btn-secondary" onClick={onOpenMuseum}>
+              Muzeu AR
+            </button>
             {session.isSimulation && (
               <span className="glas-pill glas-pill-sim">SIMULARE DEPLASARE</span>
             )}
@@ -484,7 +612,97 @@ function Chat({ profile, onBack }) {
                 {voiceNote}
               </span>
             )}
+            {chatNote && (
+              <span className="glas-voice-note" role="status">
+                {chatNote}
+              </span>
+            )}
           </div>
+
+          {profile === 'sign' && (
+            <section className="glas-sign-panel" aria-label="Comunicare prin gesturi">
+              <h2>Comunicare prin gesturi</h2>
+              <p>
+                Detectarea rulează în browser. Gesturile personalizate sunt salvate doar pe acest dispozitiv.
+              </p>
+              <Suspense fallback={<p role="status">Se încarcă detecția gesturilor…</p>}>
+                <SignLanguagePanel onDetected={recognizeSequence} />
+              </Suspense>
+              <div className="glas-sign-actions">
+                <label htmlFor="sign-vocabulary">Gest cunoscut</label>
+                <select
+                  id="sign-vocabulary"
+                  value={selectedSign}
+                  onChange={(event) => setSelectedSign(event.target.value)}
+                  disabled={!signVocabulary.length}
+                >
+                  {signVocabulary.map((label) => (
+                    <option key={label} value={label}>{label}</option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  className="glas-btn"
+                  onClick={() => selectedSign && void sendQuestion(selectedSign)}
+                  disabled={!selectedSign}
+                >
+                  Trimite gestul selectat
+                </button>
+                <button
+                  type="button"
+                  className="glas-btn glas-btn-secondary"
+                  onClick={() => {
+                    setExampleLabel({ samples: [], headSamples: [] })
+                    setSignStatus('Semnează gestul nou, apoi coboară mâinile pentru înregistrare.')
+                  }}
+                  disabled={!signResources}
+                >
+                  Învață un gest nou
+                </button>
+              </div>
+              {exampleLabel && (
+                <div className="glas-sign-actions">
+                  <label htmlFor="new-sign-label">Eticheta gestului</label>
+                  <input
+                    id="new-sign-label"
+                    value={newSignLabel}
+                    maxLength={60}
+                    onChange={(event) => setNewSignLabel(event.target.value)}
+                    placeholder="De exemplu: vreau apă"
+                  />
+                  <button
+                    type="button"
+                    className="glas-btn"
+                    onClick={addSignLabel}
+                    disabled={!newSignLabel.trim()}
+                  >
+                    Salvează gestul
+                  </button>
+                  <button
+                    type="button"
+                    className="glas-btn glas-btn-secondary"
+                    onClick={() => setExampleLabel(null)}
+                  >
+                    Anulează
+                  </button>
+                </div>
+              )}
+              <div className="glas-sign-actions" aria-label="Mesaje rapide">
+                <strong>Mesaje rapide:</strong>
+                {basicMessages.map((text) => (
+                  <button
+                    key={text}
+                    type="button"
+                    className="glas-btn glas-btn-secondary"
+                    onClick={() => void sendQuestion(text)}
+                  >
+                    {text}
+                  </button>
+                ))}
+              </div>
+              {signStatus && <p role="status">{signStatus}</p>}
+            </section>
+          )}
 
           <div className="glas-messages" role="log" aria-label="Mesaje">
             {messages.map((message) => (
@@ -641,7 +859,7 @@ function Chat({ profile, onBack }) {
           </div>
 
           {session.status === 'arrived' && (
-            <MissionChallenge
+            <CucuteniChallenge
               key={`${profile}-${session.commandId}`}
               profile={profile}
               onReset={resetMission}
@@ -655,8 +873,22 @@ function Chat({ profile, onBack }) {
 
 export default function App() {
   const [profile, setProfile] = useState(null)
+  const [museumOpen, setMuseumOpen] = useState(false)
 
+  if (museumOpen) {
+    return (
+      <Suspense fallback={<main className="museum-page">Se încarcă muzeul 3D…</main>}>
+        <Museum profile={profile} onBack={() => setMuseumOpen(false)} />
+      </Suspense>
+    )
+  }
   if (!profile) return <Welcome onContinue={setProfile} />
 
-  return <Chat profile={profile} onBack={() => setProfile(null)} />
+  return (
+    <Chat
+      profile={profile}
+      onBack={() => setProfile(null)}
+      onOpenMuseum={() => setMuseumOpen(true)}
+    />
+  )
 }

@@ -12,6 +12,10 @@ export default defineConfig(({ mode }) => {
     server: {
       host: true,
       port: 5173,
+      proxy: {
+        '/api/museum': 'http://127.0.0.1:8787',
+        '/api/rover': 'http://127.0.0.1:8787',
+      },
     },
     preview: {
       host: true,
