@@ -28,10 +28,9 @@ export function createGlasSignTranslator(env = {}) {
     }
 
     const detectedGestures = Array.isArray(gestures) ? gestures : []
-    const gestureHint =
-      detectedGestures.length > 0
-        ? `\nAnaliza geometrică MediaPipe Hands a detectat următoarele posturi ale degetelor în secvență: ${detectedGestures.slice(-20).join(' -> ')}. Ține cont de ele!`
-        : ''
+    const gestureHint = detectedGestures.length > 0
+      ? `\nAnaliza geometrică MediaPipe Hands a detectat următoarele posturi ale degetelor în secvență: ${detectedGestures.slice(-20).join(' -> ')}. Ține cont de ele!`
+      : ''
 
     const prompt = 'Interpretează secvența în limba română dacă recunoști semne din limba semnelor române (LSR). ' +
       (timeline === true
@@ -60,13 +59,7 @@ export function createGlasSignTranslator(env = {}) {
           stream: false,
           format: 'json',
           options: { temperature: 0.1, num_predict: 64 },
-          messages: [
-            {
-              role: 'user',
-              content: prompt,
-              images,
-            },
-          ],
+          messages: [{ role: 'user', content: prompt, images }],
         }),
       })
     } catch (cause) {
@@ -89,7 +82,6 @@ export function createGlasSignTranslator(env = {}) {
 
     const data = await response.json()
     const rawText = data?.message?.content || '{}'
-
     try {
       const parsed = JSON.parse(rawText)
       return {
@@ -109,18 +101,17 @@ export function createGlasSignTranslator(env = {}) {
       throw error
     }
 
-    const styleNote =
-      profile === 'child'
-        ? 'Adaptează explicația pe înțelesul unui copil de 8-10 ani, jucăuș și simplu.'
-        : profile === 'teen'
-          ? 'Adaptează explicația pentru un adolescent, dinamic și interesant.'
-          : 'Folosește un ton clar, prietenos și informativ.'
+    const styleNote = profile === 'child'
+      ? 'Adaptează explicația pe înțelesul unui copil de 8-10 ani, jucăuș și simplu.'
+      : profile === 'teen'
+        ? 'Adaptează explicația pentru un adolescent, dinamic și interesant.'
+        : 'Folosește un ton clar, prietenos și informativ.'
 
     const recentMessages = Array.isArray(history)
-      ? history.slice(-6).map((msg) => ({
-          role: msg.role === 'user' ? 'user' : 'assistant',
-          content: String(msg.text || ''),
-        }))
+      ? history.slice(-6).map((message) => ({
+        role: message.role === 'user' ? 'user' : 'assistant',
+        content: String(message.text || ''),
+      }))
       : []
 
     let response

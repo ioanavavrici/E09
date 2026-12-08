@@ -16,13 +16,9 @@ export default function useGlasSession() {
 
   useEffect(() => {
     let active = true
-    let inFlightController = null
+    const controller = new AbortController()
 
     async function refresh() {
-      inFlightController?.abort()
-      const controller = new AbortController()
-      inFlightController = controller
-
       try {
         const response = await fetch('/api/glas', {
           signal: controller.signal,
@@ -44,12 +40,10 @@ export default function useGlasSession() {
     }
 
     refresh()
-    const timer = setInterval(refresh, 800)
 
     return () => {
       active = false
-      inFlightController?.abort()
-      clearInterval(timer)
+      controller.abort()
     }
   }, [])
 

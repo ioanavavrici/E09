@@ -1,87 +1,189 @@
+@keyframes glasFloat {
+  0%,
+  100% {
+    transform: translateY(0px) rotate(-1deg);
+  }
+  50% {
+    transform: translateY(-7px) rotate(1.5deg);
+  }
+}
+
+@keyframes shadowPulse {
+  0%,
+  100% {
+    transform: scaleX(1);
+    opacity: 0.24;
+  }
+  50% {
+    transform: scaleX(0.86);
+    opacity: 0.14;
+  }
+}
+
 .glas-welcome {
+  --pal-teal: #3f6b76;
+  --pal-earth: #5f3a1e;
+  --pal-sand: #907659;
+  --pal-stone: #c9cac0;
+  --pal-terracotta: #914a38;
+
+  --bg-parchment: #f6f3ec;
+  --bg-cream: #fffdf9;
+  --ink-primary: #452812;
+  --ink-secondary: #755d43;
+
   min-height: 100dvh;
-  padding: clamp(16px, 3vw, 32px);
+  padding: clamp(18px, 3.5vw, 38px);
   display: grid;
   place-items: center;
-  background:
-    radial-gradient(circle at 50% 0%, #fffdf9 0%, var(--canvas) 62%);
+  color: var(--ink-primary);
+  background-color: var(--bg-parchment);
+  background-image:
+    radial-gradient(circle at 18% 15%, rgba(145, 74, 56, 0.08) 0%, transparent 32%),
+    radial-gradient(circle at 82% 85%, rgba(63, 107, 118, 0.09) 0%, transparent 36%),
+    radial-gradient(rgba(144, 118, 89, 0.16) 1.5px, transparent 1.5px);
+  background-size: 100% 100%, 100% 100%, 24px 24px;
 }
 
 .glas-welcome[data-profile='child'] {
-  --accent: var(--child-accent);
-  background: radial-gradient(circle at 50% 0%, var(--child-surface) 0%, var(--child-bg) 75%);
+  --accent: var(--pal-terracotta);
 }
 
 .glas-welcome[data-profile='teen'] {
-  --accent: var(--teen-accent);
-  background: radial-gradient(circle at 50% 0%, var(--teen-surface) 0%, var(--teen-bg) 75%);
+  --accent: var(--pal-teal);
 }
 
 .glas-welcome[data-profile='adult'] {
-  --accent: var(--adult-accent);
-  background: radial-gradient(circle at 50% 0%, var(--adult-surface) 0%, var(--adult-bg) 75%);
+  --accent: var(--pal-earth);
+}
+
+.glas-welcome[data-profile='sign'] {
+  --accent: var(--pal-teal);
 }
 
 .glas-welcome-shell {
+  position: relative;
+  overflow: hidden;
   width: min(100%, 960px);
-  padding: clamp(20px, 4vw, 40px);
-  border-radius: var(--radius-card);
-  background: var(--surface);
-  border: 1px solid var(--border-soft);
-  box-shadow: var(--shadow-card);
+  padding: clamp(24px, 4.5vw, 44px);
+  border-radius: 34px;
+  background: var(--bg-cream);
+  border: 2px solid rgba(144, 118, 89, 0.32);
+  box-shadow:
+    0 24px 48px -16px rgba(95, 58, 30, 0.16),
+    0 6px 14px rgba(95, 58, 30, 0.06),
+    inset 0 0 0 6px #f7f3ea;
   text-align: center;
+}
+
+.glas-welcome-shell::before,
+.glas-welcome-shell::after {
+  content: '✦';
+  position: absolute;
+  top: 18px;
+  font-size: 1.1rem;
+  color: var(--pal-sand);
+  opacity: 0.55;
+}
+
+.glas-welcome-shell::before {
+  left: 22px;
+}
+
+.glas-welcome-shell::after {
+  right: 22px;
 }
 
 .glas-hero {
   display: grid;
   justify-items: center;
-  gap: var(--space-2);
-  margin-bottom: var(--space-4);
+  gap: 10px;
+  margin-bottom: clamp(24px, 4vw, 34px);
 }
 
 .glas-mascot-stage {
   position: relative;
   display: grid;
   place-items: center;
-  padding: 12px 24px 4px;
-  border-radius: 36px;
-  background: radial-gradient(circle, #efe5d5 0%, rgba(248, 242, 232, 0) 72%);
+  width: clamp(185px, 26vw, 240px);
+  height: clamp(175px, 24vw, 225px);
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 50% 45%,
+    #f5ece0 0%,
+    rgba(201, 202, 192, 0.38) 65%,
+    rgba(255, 253, 249, 0) 75%
+  );
+  border: 2px dashed rgba(145, 74, 56, 0.24);
+  margin-bottom: 4px;
+}
+
+.glas-mascot-stage::after {
+  content: '';
+  position: absolute;
+  bottom: 16px;
+  width: 52%;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--pal-earth);
+  filter: blur(5px);
+  animation: shadowPulse 3.6s ease-in-out infinite;
 }
 
 .glas-rover-hero {
-  width: clamp(160px, 28vw, 240px);
+  width: clamp(148px, 22vw, 198px);
   height: auto;
-  filter: drop-shadow(0 14px 16px rgba(38, 30, 20, 0.16));
+  z-index: 1;
+  filter: drop-shadow(0 12px 14px rgba(59, 34, 16, 0.16));
+  animation: glasFloat 3.6s ease-in-out infinite;
 }
 
 .glas-hero-tag {
-  background: #e4f5f2;
-  border: 1px solid #96d6cc;
-  color: #155950;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 16px;
+  border-radius: 999px;
+  background: #e6eff1;
+  border: 1.5px solid rgba(63, 107, 118, 0.34);
+  color: var(--pal-teal);
+  font-size: 0.82rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  box-shadow: 0 3px 8px rgba(63, 107, 118, 0.1);
+}
+
+.glas-hero-tag::before {
+  content: '🏺';
+  font-size: 0.95rem;
 }
 
 .glas-hero h1 {
-  font-size: clamp(2rem, 5vw, 3rem);
+  font-size: clamp(2.1rem, 4.8vw, 3rem);
   font-weight: 800;
+  color: var(--pal-earth);
   letter-spacing: -0.02em;
-  line-height: 1.1;
+  line-height: 1.12;
+  margin-top: 2px;
 }
 
 .glas-hero-subtitle {
-  max-width: 52ch;
-  color: var(--ink-muted);
-  font-size: clamp(1rem, 2.2vw, 1.15rem);
+  max-width: 50ch;
+  color: var(--ink-secondary);
+  font-size: clamp(1rem, 2vw, 1.12rem);
+  line-height: 1.55;
 }
 
 .glas-proposal-banner {
-  margin: 0 auto var(--space-4);
-  padding: var(--space-3);
-  max-width: 580px;
-  border-radius: var(--radius-inner);
-  background: var(--surface-soft);
-  border: 1px solid var(--border-soft);
+  margin: 0 auto clamp(24px, 4vw, 32px);
+  padding: 18px 22px;
+  max-width: 600px;
+  border-radius: 24px;
+  background: #f5f0e6;
+  border: 1.5px dashed rgba(144, 118, 89, 0.48);
   display: grid;
-  gap: var(--space-2);
+  gap: 12px;
   justify-items: center;
 }
 
@@ -89,96 +191,227 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: var(--space-2);
+  gap: 10px;
 }
 
 .glas-profile-grid {
   display: grid;
   grid-template-columns: 1fr;
-  gap: var(--space-3);
+  gap: 18px;
   text-align: left;
 }
 
 @media (min-width: 720px) {
   .glas-profile-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px;
   }
 }
-
 .glas-profile-card {
+  position: relative;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: var(--space-3);
-  padding: var(--space-3);
-  border-radius: var(--radius-card);
+  gap: 18px;
+  padding: 22px 24px;
+  border-radius: 28px;
   border: 2px solid transparent;
-  box-shadow: var(--shadow-soft);
+  box-shadow: 0 10px 22px -8px rgba(95, 58, 30, 0.12);
+  transition:
+    transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1),
+    box-shadow 0.22s ease,
+    border-color 0.22s ease;
+}
+
+.glas-profile-card:hover {
+  transform: translateY(-6px) scale(1.01);
+  box-shadow: 0 18px 30px -10px rgba(95, 58, 30, 0.2);
 }
 
 .glas-profile-card[data-card-profile='child'] {
-  background: var(--child-bg);
-  border-color: var(--child-border);
-  --card-accent: var(--child-accent);
+  background: linear-gradient(160deg, #faf0ec 0%, #f3e2dc 100%);
+  border-color: rgba(145, 74, 56, 0.32);
+  --card-accent: var(--pal-terracotta);
+  --card-btn-shadow: #6e3527;
+}
+
+.glas-profile-card[data-card-profile='child'] .glas-profile-badge::before {
+  content: '🧸 ';
 }
 
 .glas-profile-card[data-card-profile='teen'] {
-  background: var(--teen-bg);
-  border-color: var(--teen-border);
-  --card-accent: var(--teen-accent);
+  background: linear-gradient(160deg, #eef5f7 0%, #e0ecef 100%);
+  border-color: rgba(63, 107, 118, 0.32);
+  --card-accent: var(--pal-teal);
+  --card-btn-shadow: #2b4b53;
+}
+
+.glas-profile-card[data-card-profile='teen'] .glas-profile-badge::before {
+  content: '🔍 ';
 }
 
 .glas-profile-card[data-card-profile='adult'] {
-  background: var(--adult-bg);
-  border-color: var(--adult-border);
-  --card-accent: var(--adult-accent);
+  background: linear-gradient(160deg, #f7f2eb 0%, #ede4d8 100%);
+  border-color: rgba(95, 58, 30, 0.32);
+  --card-accent: var(--pal-earth);
+  --card-btn-shadow: #3f2613;
+}
+
+.glas-profile-card[data-card-profile='adult'] .glas-profile-badge::before {
+  content: '📜 ';
+}
+
+.glas-profile-card[data-card-profile='sign'] {
+  background: linear-gradient(160deg, #f3f3ee 0%, #e6e7de 100%);
+  border-color: rgba(63, 107, 118, 0.36);
+  --card-accent: var(--pal-teal);
+  --card-btn-shadow: #2b4b53;
+}
+
+.glas-profile-card[data-card-profile='sign'] .glas-profile-badge::before {
+  content: '🤟 ';
 }
 
 .glas-profile-card[data-selected='true'] {
-  box-shadow: 0 0 0 3px var(--card-accent), var(--shadow-soft);
+  border-color: var(--card-accent);
+  box-shadow:
+    0 0 0 4px rgba(145, 74, 56, 0.14),
+    0 16px 28px -8px rgba(95, 58, 30, 0.22);
 }
 
 .glas-profile-top {
   display: grid;
-  gap: var(--space-1);
+  gap: 8px;
 }
 
 .glas-profile-badge {
   align-self: start;
   width: fit-content;
-  background: rgba(255, 255, 255, 0.78);
+  padding: 5px 13px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.92);
   color: var(--card-accent);
-  border: 1px solid rgba(0, 0, 0, 0.08);
+  border: 1px solid rgba(95, 58, 30, 0.14);
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  box-shadow: 0 2px 6px rgba(59, 34, 16, 0.05);
 }
 
 .glas-profile-card h2 {
-  font-size: 1.4rem;
+  font-size: 1.42rem;
   font-weight: 800;
-  color: var(--ink);
+  color: var(--ink-primary);
+  letter-spacing: -0.01em;
 }
 
 .glas-profile-card p {
-  color: var(--ink);
+  color: var(--ink-secondary);
   font-size: 0.96rem;
+  line-height: 1.5;
 }
 
 .glas-profile-cta {
   width: 100%;
+  padding: 13px 20px;
+  border-radius: 999px;
   background: var(--card-accent);
-  border-color: var(--card-accent);
+  border: none;
+  border-bottom: 4px solid var(--card-btn-shadow, rgba(0, 0, 0, 0.25));
+  color: #ffffff;
+  font-weight: 800;
+  font-size: 0.98rem;
+  letter-spacing: 0.01em;
+  box-shadow: 0 6px 14px -4px rgba(59, 34, 16, 0.22);
+  transition:
+    transform 0.15s ease,
+    filter 0.16s ease,
+    border-bottom-width 0.1s ease;
+}
+
+.glas-profile-cta:hover {
+  filter: brightness(1.08);
+  transform: translateY(-2px);
+}
+
+.glas-profile-cta:active {
+  transform: translateY(2px);
+  border-bottom-width: 1px;
 }
 
 .glas-welcome-footer {
-  margin-top: var(--space-4);
+  margin-top: clamp(24px, 4vw, 34px);
+  padding-top: 18px;
+  border-top: 1.5px dashed rgba(144, 118, 89, 0.34);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: var(--space-2);
+  gap: 12px;
 }
 
 .glas-status-note {
-  font-size: 0.92rem;
+  font-size: 0.9rem;
   font-weight: 700;
-  color: var(--ink-muted);
+  color: var(--pal-sand);
+}
+
+/* Tabletă Portret (ex. iPad 768px - 1024px) */
+@media (min-width: 640px) and (max-width: 1024px) {
+  .glas-welcome {
+    padding: 20px;
+  }
+
+  .glas-welcome-shell {
+    padding: 26px 28px;
+  }
+
+  .glas-profile-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  .glas-profile-card {
+    padding: 20px;
+    gap: 14px;
+  }
+
+  .glas-profile-cta {
+    min-height: 52px;
+    font-size: 1rem;
+  }
+}
+
+/* Tabletă Landscape (înălțime mai mică, ex. 768px - 850px) */
+@media (min-width: 768px) and (max-height: 850px) {
+  .glas-welcome {
+    padding: 14px 24px;
+  }
+
+  .glas-welcome-shell {
+    padding: 20px 28px;
+  }
+
+  .glas-hero {
+    gap: 6px;
+    margin-bottom: 18px;
+  }
+
+  .glas-mascot-stage {
+    width: 136px;
+    height: 128px;
+  }
+
+  .glas-rover-hero {
+    width: 112px;
+  }
+
+  .glas-hero h1 {
+    font-size: 2.1rem;
+  }
+
+  .glas-profile-card {
+    padding: 16px 20px;
+    gap: 12px;
+  }
 }

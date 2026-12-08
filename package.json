@@ -7,15 +7,17 @@
     "postinstall": "node scripts/prepare-mediapipe.mjs",
     "dev": "vite",
     "build": "vite build",
-    "lint": "oxlint",
+    "lint": "oxlint --ignore-pattern public/mediapipe/wasm/**",
     "preview": "vite preview"
   },
   "dependencies": {
     "@mediapipe/tasks-vision": "1.3.0",
     "jsqr": "^1.4.0",
+    "msedge-tts": "^2.1.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "repomix": "^1.17.0"
+    "repomix": "^1.17.0",
+    "three": "^0.185.0"
   },
   "devDependencies": {
     "@types/react": "^19.3.0",

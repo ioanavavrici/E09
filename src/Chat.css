@@ -1,50 +1,98 @@
 .glas-chat-page {
+  --pal-teal: #3f6b76;
+  --pal-earth: #5f3a1e;
+  --pal-sand: #907659;
+  --pal-stone: #c9cac0;
+  --pal-terracotta: #914a38;
+
   min-height: 100dvh;
-  padding: clamp(12px, 3vw, 28px);
-  background: var(--canvas);
+  padding: clamp(14px, 3vw, 30px);
+  color: var(--ink);
+  background-color: var(--canvas);
+  background-image:
+    radial-gradient(circle at 50% 0%, rgba(251, 250, 246, 0.92) 0%, rgba(201, 202, 192, 0.48) 80%),
+    repeating-linear-gradient(
+      45deg,
+      rgba(144, 118, 89, 0.045) 0px,
+      rgba(144, 118, 89, 0.045) 2px,
+      transparent 2px,
+      transparent 14px
+    );
 }
 
 .glas-chat-page[data-profile='child'] {
-  --accent: var(--child-accent);
-  --page-bg: var(--child-bg);
-  --card-surface: var(--child-surface);
-  --bubble-user: var(--child-tint);
-  --profile-border: var(--child-border);
-  background: radial-gradient(circle at 50% 0%, var(--child-surface) 0%, var(--child-bg) 78%);
+  --accent: var(--pal-terracotta);
+  --page-bg: #f4e6e1;
+  --card-surface: #fcf8f6;
+  --bubble-user: var(--pal-teal);
+  --profile-border: rgba(145, 74, 56, 0.36);
 }
 
 .glas-chat-page[data-profile='teen'] {
-  --accent: var(--teen-accent);
-  --page-bg: var(--teen-bg);
-  --card-surface: var(--teen-surface);
-  --bubble-user: var(--teen-tint);
-  --profile-border: var(--teen-border);
-  background: radial-gradient(circle at 50% 0%, var(--teen-surface) 0%, var(--teen-bg) 78%);
+  --accent: var(--pal-teal);
+  --page-bg: #e4eef0;
+  --card-surface: #f6f9fa;
+  --bubble-user: var(--pal-terracotta);
+  --profile-border: rgba(63, 107, 118, 0.36);
 }
 
 .glas-chat-page[data-profile='adult'] {
-  --accent: var(--adult-accent);
-  --page-bg: var(--adult-bg);
-  --card-surface: var(--adult-surface);
-  --bubble-user: var(--adult-tint);
-  --profile-border: var(--adult-border);
-  background: radial-gradient(circle at 50% 0%, var(--adult-surface) 0%, var(--adult-bg) 78%);
+  --accent: var(--pal-earth);
+  --page-bg: #efe8de;
+  --card-surface: #faf7f2;
+  --bubble-user: var(--pal-teal);
+  --profile-border: rgba(95, 58, 30, 0.36);
+}
+
+.glas-chat-page[data-profile='sign'] {
+  --accent: var(--pal-teal);
+  --page-bg: #e9eae2;
+  --card-surface: #f7f7f3;
+  --bubble-user: var(--pal-terracotta);
+  --profile-border: rgba(63, 107, 118, 0.4);
 }
 
 .glas-chat {
-  max-width: 860px;
+  max-width: 880px;
   width: 100%;
   margin: 0 auto;
   display: grid;
-  gap: var(--space-3);
+  gap: 20px;
 }
 
+/* Carduri stil vitrină muzeală */
 .glas-surface-card {
-  padding: clamp(16px, 3.5vw, 26px);
-  border-radius: var(--radius-card);
+  position: relative;
+  overflow: hidden;
+  padding: clamp(18px, 3.5vw, 28px);
+  border-radius: 26px;
   background: var(--surface);
-  border: 1px solid var(--border-soft);
-  box-shadow: var(--shadow-card);
+  border: 1.5px solid rgba(95, 58, 30, 0.22);
+  box-shadow:
+    0 20px 42px -14px rgba(59, 34, 16, 0.16),
+    0 4px 12px rgba(59, 34, 16, 0.06),
+    inset 0 0 0 5px #f4f0e7;
+}
+
+.glas-surface-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 6px;
+  background: repeating-linear-gradient(
+    90deg,
+    var(--pal-terracotta) 0px,
+    var(--pal-terracotta) 28px,
+    var(--pal-sand) 28px,
+    var(--pal-sand) 40px,
+    var(--pal-teal) 40px,
+    var(--pal-teal) 68px,
+    var(--pal-stone) 68px,
+    var(--pal-stone) 80px
+  );
+  opacity: 0.85;
 }
 
 .glas-chat-topbar {
@@ -52,7 +100,7 @@
   flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
-  gap: var(--space-2);
+  gap: 12px;
 }
 
 .glas-topbar-pills {
@@ -63,9 +111,10 @@
 }
 
 .glas-profile-indicator {
-  background: var(--page-bg, var(--surface-soft));
-  border: 1px solid var(--profile-border, var(--border-soft));
+  background: var(--surface);
+  border: 1.5px solid var(--profile-border, rgba(95, 58, 30, 0.25));
   color: var(--accent);
+  box-shadow: 0 2px 8px rgba(59, 34, 16, 0.06);
 }
 
 .glas-chat-header {
@@ -73,59 +122,74 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-3);
-  margin-bottom: var(--space-3);
+  gap: 16px;
+  margin-top: 4px;
+  margin-bottom: 18px;
 }
 
 .glas-chat-brand {
   display: flex;
   align-items: center;
-  gap: var(--space-3);
+  gap: 16px;
 }
 
 .glas-header-avatar {
-  width: 84px;
-  height: auto;
-  padding: 6px;
+  width: 82px;
+  height: 82px;
+  padding: 8px;
   border-radius: 22px;
-  background: var(--page-bg, var(--surface-soft));
-  border: 1px solid var(--profile-border, var(--border-soft));
+  background: radial-gradient(circle at 30% 25%, #ffffff 0%, var(--page-bg, #ebe7dc) 100%);
+  border: 1.5px solid rgba(144, 118, 89, 0.42);
+  box-shadow: 0 8px 18px -6px rgba(59, 34, 16, 0.18);
+  object-fit: contain;
 }
 
 .glas-chat-brand h1 {
-  font-size: clamp(1.45rem, 3.5vw, 2rem);
+  font-size: clamp(1.45rem, 3.4vw, 1.95rem);
   font-weight: 800;
+  color: var(--pal-earth);
+  letter-spacing: -0.02em;
   line-height: 1.15;
 }
 
 .glas-chat-brand p {
-  margin-top: 4px;
-  color: var(--ink-muted);
-  font-weight: 600;
+  display: inline-block;
+  margin-top: 5px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(144, 118, 89, 0.14);
+  color: var(--pal-earth);
+  font-size: 0.86rem;
+  font-weight: 700;
 }
 
+/* Bara de control audio / microfon */
 .glas-audio-bar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 10px;
-  padding: 10px 12px;
-  margin-bottom: var(--space-3);
-  border-radius: var(--radius-inner);
-  background: var(--surface-soft);
-  border: 1px solid var(--border-soft);
+  padding: 12px 14px;
+  margin-bottom: 18px;
+  border-radius: 18px;
+  background: linear-gradient(180deg, #f2eee4 0%, #e9e4d7 100%);
+  border: 1px solid rgba(144, 118, 89, 0.36);
 }
 
 .glas-mic-status {
   margin-left: auto;
-  font-size: 0.9rem;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(144, 118, 89, 0.25);
+  font-size: 0.84rem;
   font-weight: 700;
-  color: var(--ink-muted);
+  color: var(--pal-earth);
 }
 
 .glas-voice-note {
   width: 100%;
-  font-size: 0.86rem;
+  font-size: 0.85rem;
   font-weight: 700;
   color: var(--ink-muted);
 }
@@ -134,67 +198,101 @@
   .glas-mic-status {
     margin-left: 0;
     width: 100%;
+    text-align: center;
   }
 }
 
+/* Zona conversației – container dedicat cu profunzime */
 .glas-messages {
-  display: grid;
-  gap: 12px;
-  margin-bottom: var(--space-3);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px;
+  margin-bottom: 18px;
+  border-radius: 20px;
+  background: linear-gradient(180deg, #f3efe6 0%, #ede8dc 100%);
+  border: 1px solid rgba(144, 118, 89, 0.3);
+  box-shadow: inset 0 2px 8px rgba(59, 34, 16, 0.06);
+  max-height: 44dvh;
+  overflow-y: auto;
+  scroll-behavior: smooth;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
 }
 
 .glas-msg-row {
   display: flex;
   align-items: flex-end;
   gap: 10px;
+  width: 100%;
 }
 
-.glas-msg-row[data-role='Tu'] {
+/* Mesajele utilizatorului în dreapta */
+.glas-msg-row[data-role='Tu'],
+.glas-msg-row[data-role='user'] {
   justify-content: flex-end;
+  margin-left: auto;
 }
 
 .glas-msg-avatar {
   width: 44px;
   height: 44px;
   flex-shrink: 0;
-  padding: 4px;
-  border-radius: 14px;
-  background: var(--page-bg, var(--surface-soft));
-  border: 1px solid var(--profile-border, var(--border-soft));
+  padding: 5px;
+  border-radius: 15px;
+  background: #ffffff;
+  border: 1.5px solid rgba(145, 74, 56, 0.35);
+  box-shadow: 0 4px 10px rgba(59, 34, 16, 0.1);
   object-fit: contain;
 }
 
+/* Bula GLAS (stânga) */
 .glas-msg-bubble {
-  max-width: min(82%, 560px);
-  padding: 12px 16px;
+  max-width: min(80%, 540px);
+  padding: 13px 17px;
   border-radius: 20px 20px 20px 6px;
-  background: var(--card-surface, #fffaf1);
-  border: 1px solid var(--border-soft);
-  box-shadow: var(--shadow-soft);
+  background: #ffffff;
+  color: var(--ink);
+  border: 1px solid rgba(144, 118, 89, 0.35);
+  border-left: 4px solid var(--pal-terracotta);
+  box-shadow: 0 6px 16px -4px rgba(59, 34, 16, 0.1);
+  line-height: 1.52;
   overflow-wrap: anywhere;
 }
 
-.glas-msg-row[data-role='Tu'] .glas-msg-bubble {
+/* Bula Utilizatorului (dreapta – albastru petrol cu text alb) */
+.glas-msg-row[data-role='Tu'] .glas-msg-bubble,
+.glas-msg-row[data-role='user'] .glas-msg-bubble {
   border-radius: 20px 20px 6px 20px;
-  background: var(--bubble-user, #d8eae2);
-  border-color: var(--profile-border, transparent);
+  background: linear-gradient(135deg, var(--pal-teal) 0%, #325761 100%);
+  color: #ffffff;
+  border: 1px solid #2b4b54;
+  border-left: 1px solid #2b4b54;
+  box-shadow: 0 8px 18px -4px rgba(63, 107, 118, 0.32);
 }
 
 .glas-msg-sender {
   display: block;
-  margin-bottom: 2px;
-  font-size: 0.78rem;
+  margin-bottom: 4px;
+  font-size: 0.74rem;
   font-weight: 800;
   text-transform: uppercase;
-  letter-spacing: 0.03em;
-  color: var(--ink-muted);
+  letter-spacing: 0.06em;
+  color: var(--pal-terracotta);
 }
 
+.glas-msg-row[data-role='Tu'] .glas-msg-sender,
+.glas-msg-row[data-role='user'] .glas-msg-sender {
+  color: rgba(255, 255, 255, 0.8);
+  text-align: right;
+}
+
+/* Zona de input și sugestii rapide */
 .glas-composer {
   display: grid;
-  gap: 10px;
-  padding-top: var(--space-2);
-  border-top: 1px solid var(--border-soft);
+  gap: 12px;
+  padding-top: 14px;
+  border-top: 1px dashed rgba(144, 118, 89, 0.4);
 }
 
 .glas-suggestions {
@@ -204,13 +302,23 @@
 }
 
 .glas-chip-btn {
-  min-height: 42px;
-  padding: 8px 14px;
-  border-radius: var(--radius-pill);
-  font-size: 0.92rem;
-  background: var(--page-bg, var(--surface-soft));
-  border-color: var(--profile-border, var(--border-soft));
-  color: var(--ink);
+  min-height: 40px;
+  padding: 7px 15px;
+  border-radius: 999px;
+  font-size: 0.9rem;
+  font-weight: 700;
+  background: #f4efe6;
+  border: 1.5px solid rgba(145, 74, 56, 0.34);
+  color: var(--pal-earth);
+  box-shadow: 0 2px 6px rgba(59, 34, 16, 0.05);
+  transition: all 0.16s ease;
+}
+
+.glas-chip-btn:hover:not(:disabled) {
+  background: var(--pal-terracotta);
+  border-color: var(--pal-terracotta);
+  color: #ffffff;
+  transform: translateY(-1px);
 }
 
 .glas-form {
@@ -232,17 +340,136 @@
 .glas-form input {
   flex: 1 1 220px;
   min-height: 48px;
-  padding: 10px 16px;
-  border: 2px solid var(--border-soft);
-  border-radius: var(--radius-control);
+  padding: 11px 18px;
+  border: 1.5px solid rgba(144, 118, 89, 0.48);
+  border-radius: 15px;
   background: #ffffff;
+  color: var(--ink);
+  font: inherit;
+  box-shadow: inset 0 2px 5px rgba(59, 34, 16, 0.04);
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.glas-form input:focus-visible {
+  outline: none;
+  border-color: var(--pal-teal);
+  box-shadow: 0 0 0 3px rgba(63, 107, 118, 0.22);
+}
+
+.glas-sign-panel {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 18px;
+  padding: 16px;
+  border: 1.5px solid rgba(63, 107, 118, 0.32);
+  border-radius: 20px;
+  background: var(--card-surface, #f7f7f3);
+}
+
+.glas-sign-panel h2 {
+  color: var(--pal-earth);
+  font-size: 1.2rem;
+}
+
+.glas-sign-panel > p {
+  color: var(--ink-muted);
+}
+
+.glas-sign-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.glas-sign-actions label {
+  font-weight: 700;
+}
+
+.glas-sign-actions select,
+.glas-sign-actions input {
+  min-height: 46px;
+  min-width: min(100%, 220px);
+  padding: 9px 12px;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-control);
+  background: white;
   color: var(--ink);
   font: inherit;
 }
 
-.glas-form input:focus-visible {
-  outline: 3px solid var(--accent);
-  outline-offset: 2px;
+/* Panou Limbajul Semnelor & MediaPipe */
+.glas-sign-box {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 18px;
+  padding: 14px;
+  border-radius: 20px;
+  background: linear-gradient(180deg, #f2eee4 0%, #e8e3d5 100%);
+  border: 1.5px solid rgba(63, 107, 118, 0.32);
+}
+
+.glas-sign-stage {
+  position: relative;
+  overflow: hidden;
+  border-radius: 16px;
+  background: #1c2224;
+  border: 2px solid rgba(63, 107, 118, 0.5);
+  box-shadow: 0 10px 24px -8px rgba(30, 36, 32, 0.35);
+}
+
+.glas-sign-video {
+  display: block;
+  width: 100%;
+  max-height: 340px;
+  object-fit: cover;
+  transform: scaleX(-1);
+}
+
+.glas-sign-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scaleX(-1);
+  pointer-events: none;
+}
+
+.glas-sign-badge {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(24, 34, 38, 0.82);
+  backdrop-filter: blur(6px);
+  border: 1px solid rgba(0, 229, 168, 0.35);
+  color: #00e5a8;
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+.glas-sign-overlay {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: rgba(24, 34, 38, 0.86);
+  backdrop-filter: blur(6px);
+  color: #ffffff;
+  font-size: 0.88rem;
+  text-align: center;
+}
+
+.glas-sign-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
 }
 
 /* Navigation & 3-step travel indicator */
@@ -251,13 +478,15 @@
   flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
-  gap: var(--space-2);
-  margin-bottom: var(--space-3);
+  gap: 12px;
+  margin-top: 4px;
+  margin-bottom: 16px;
 }
 
 .glas-nav-header h2 {
-  font-size: 1.25rem;
+  font-size: 1.28rem;
   font-weight: 800;
+  color: var(--pal-earth);
 }
 
 .glas-nav-actions {
@@ -269,11 +498,11 @@
 
 .glas-stepper {
   list-style: none;
-  margin: var(--space-3) 0 0;
+  margin: 14px 0 0;
   padding: 0;
   display: grid;
   grid-template-columns: 1fr;
-  gap: 10px;
+  gap: 12px;
 }
 
 @media (min-width: 640px) {
@@ -285,45 +514,47 @@
 .glas-step {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 12px 14px;
-  border-radius: var(--radius-inner);
-  background: var(--surface-soft);
-  border: 2px solid var(--border-soft);
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: #f3efe6;
+  border: 1.5px solid rgba(144, 118, 89, 0.34);
+  transition: all 0.2s ease;
 }
 
 .glas-step[data-step-state='active'] {
-  background: #fff4dd;
-  border-color: #d9952a;
+  background: #e5eff2;
+  border-color: var(--pal-teal);
+  box-shadow: 0 6px 14px -4px rgba(63, 107, 118, 0.22);
 }
 
 .glas-step[data-step-state='done'] {
-  background: #e1f4e5;
-  border-color: #3b8d52;
+  background: #f5e8e4;
+  border-color: var(--pal-terracotta);
 }
 
 .glas-step-num {
-  width: 32px;
-  height: 32px;
+  width: 34px;
+  height: 34px;
   border-radius: 50%;
   display: grid;
   place-items: center;
   flex-shrink: 0;
   font-weight: 800;
   background: #ffffff;
-  border: 1px solid var(--border-soft);
-  color: var(--ink);
+  border: 1.5px solid rgba(144, 118, 89, 0.45);
+  color: var(--pal-earth);
 }
 
 .glas-step[data-step-state='active'] .glas-step-num {
-  background: #d9952a;
-  border-color: #d9952a;
+  background: var(--pal-teal);
+  border-color: var(--pal-teal);
   color: #ffffff;
 }
 
 .glas-step[data-step-state='done'] .glas-step-num {
-  background: #2f7d46;
-  border-color: #2f7d46;
+  background: var(--pal-terracotta);
+  border-color: var(--pal-terracotta);
   color: #ffffff;
 }
 
@@ -334,6 +565,7 @@
 
 .glas-step-copy strong {
   font-size: 0.96rem;
+  color: var(--ink);
 }
 
 .glas-step-copy span {
@@ -343,16 +575,16 @@
 }
 
 .glas-nav-status {
-  margin-top: var(--space-2);
-  padding: 12px 16px;
-  border-radius: var(--radius-inner);
-  background: var(--surface-soft);
-  border: 1px solid var(--border-soft);
+  margin-top: 14px;
+  padding: 13px 16px;
+  border-radius: 16px;
+  background: #f3efe6;
+  border: 1px solid rgba(144, 118, 89, 0.35);
 }
 
 .glas-nav-status[data-status='error'] {
-  background: #fde3e0;
-  border-color: #c74b3e;
+  background: #f9e2de;
+  border-color: var(--pal-terracotta);
 }
 
 .glas-nav-meta {
@@ -363,22 +595,22 @@
 
 /* Mission Challenge per profile */
 .glas-mission {
-  margin-top: var(--space-3);
-  padding: clamp(16px, 3vw, 24px);
-  border-radius: var(--radius-card);
+  margin-top: 18px;
+  padding: clamp(18px, 3vw, 26px);
+  border-radius: 24px;
   background: var(--card-surface, #ffffff);
   border: 2px solid var(--profile-border, var(--accent));
   box-shadow: var(--shadow-soft);
 }
 
 .glas-mission[data-variant='teen'] {
-  background: #fff9f2;
+  background: #f6f9fa;
   border-style: dashed;
   border-width: 2px;
 }
 
 .glas-mission[data-variant='adult'] {
-  background: #ffffff;
+  background: #faf7f2;
   border-style: solid;
 }
 
@@ -406,6 +638,7 @@
 .glas-mission h2 {
   font-size: clamp(1.25rem, 3vw, 1.6rem);
   font-weight: 800;
+  color: var(--pal-earth);
   margin-bottom: 6px;
 }
 
@@ -414,11 +647,11 @@
 }
 
 .glas-dossier-clues {
-  margin-top: var(--space-2);
-  padding: 12px 16px;
-  border-radius: var(--radius-inner);
-  background: #fbeee2;
-  border-left: 5px solid var(--teen-accent);
+  margin-top: 12px;
+  padding: 13px 16px;
+  border-radius: 16px;
+  background: #e8f0f2;
+  border-left: 5px solid var(--pal-teal);
 }
 
 .glas-dossier-clues ul {
@@ -429,19 +662,19 @@
 }
 
 .glas-mission-context {
-  margin-top: var(--space-2);
+  margin-top: 12px;
 }
 
 .glas-context-box {
   margin-top: 10px;
-  padding: 12px 16px;
-  border-radius: var(--radius-inner);
-  background: #edf5fa;
-  border: 1px solid var(--adult-border);
+  padding: 13px 16px;
+  border-radius: 16px;
+  background: #f2ece2;
+  border: 1px solid rgba(95, 58, 30, 0.25);
 }
 
 .glas-challenge-step {
-  margin-top: var(--space-3);
+  margin-top: 18px;
 }
 
 .glas-challenge-step h3 {
@@ -459,8 +692,8 @@
   width: 100%;
   min-height: 68px;
   padding: 14px 16px;
-  border-radius: 20px;
-  border: 2px solid var(--border-soft);
+  border-radius: 18px;
+  border: 1.5px solid rgba(144, 118, 89, 0.38);
   background: #ffffff;
   color: var(--ink);
   font: inherit;
@@ -469,23 +702,24 @@
   display: flex;
   align-items: center;
   gap: 14px;
-  box-shadow: var(--shadow-soft);
-  transition: transform 0.12s ease, border-color 0.15s ease;
+  box-shadow: 0 4px 12px rgba(59, 34, 16, 0.06);
+  transition: transform 0.14s ease, border-color 0.16s ease, box-shadow 0.16s ease;
 }
 
 .glas-answer-card:hover {
-  transform: translateY(-1px);
+  transform: translateY(-2px);
   border-color: var(--accent);
+  box-shadow: 0 8px 18px -4px rgba(59, 34, 16, 0.14);
 }
 
 .glas-answer-card:focus-visible {
-  outline: 3px solid var(--ink);
+  outline: 3px solid var(--pal-teal);
   outline-offset: 2px;
 }
 
 .glas-answer-card[data-wrong='true'] {
-  background: #fff2f0;
-  border-color: #c74b3e;
+  background: #faebe8;
+  border-color: var(--pal-terracotta);
 }
 
 .glas-answer-icon {
@@ -516,9 +750,9 @@
 
 .glas-answer-tag {
   padding: 4px 10px;
-  border-radius: var(--radius-pill);
-  background: #fde3e0;
-  color: #8f241b;
+  border-radius: 999px;
+  background: #f5deda;
+  color: var(--pal-terracotta);
   font-size: 0.8rem;
   font-weight: 800;
 }
@@ -526,29 +760,29 @@
 .glas-challenge-feedback {
   margin-top: 12px;
   padding: 12px 16px;
-  border-radius: var(--radius-inner);
-  background: #fff3db;
-  border: 1px solid #d9952a;
+  border-radius: 16px;
+  background: #f4ece0;
+  border: 1px solid var(--pal-sand);
   font-weight: 700;
 }
 
 .glas-mission-reward {
-  margin-top: var(--space-3);
-  padding: var(--space-3);
-  border-radius: 24px;
-  background: #e2f5e6;
-  border: 2px solid #3c8f54;
+  margin-top: 18px;
+  padding: 18px;
+  border-radius: 22px;
+  background: #e6eff1;
+  border: 2px solid var(--pal-teal);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-3);
+  gap: 18px;
 }
 
 .glas-reward-mascot {
   width: 88px;
   height: auto;
   flex-shrink: 0;
-  filter: drop-shadow(0 8px 10px rgba(30, 36, 32, 0.14));
+  filter: drop-shadow(0 8px 10px rgba(59, 34, 16, 0.18));
 }
 
 .glas-reward-copy {
@@ -559,19 +793,449 @@
 
 .glas-reward-pill {
   width: fit-content;
-  background: #27733a;
+  background: var(--pal-teal);
   color: #ffffff;
 }
 
 .glas-mission-footer {
-  margin-top: var(--space-3);
+  margin-top: 18px;
 }
 
-.glas-sign-box { margin-block: 0.75rem; }
-.glas-sign-stage { position: relative; overflow: hidden; border-radius: 0.75rem; background: #171721; }
-.glas-sign-video { display: block; width: 100%; max-height: 340px; object-fit: contain; transform: scaleX(-1); }
-.glas-sign-canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; transform: scaleX(-1); pointer-events: none; }
-.glas-sign-badge, .glas-sign-overlay { position: absolute; left: 0.5rem; right: 0.5rem; padding: 0.4rem; color: white; background: #171721dc; border-radius: 0.4rem; }
-.glas-sign-badge { top: 0.5rem; }
-.glas-sign-overlay { bottom: 0.5rem; }
-.glas-sign-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 0.5rem; }
+.rover-fullscreen {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background: #0b100e;
+}
+
+.rover-video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.rover-gate {
+  display: grid;
+  place-items: center;
+  padding: var(--space-4);
+}
+
+.rover-denied {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: center;
+  text-align: center;
+  color: #f4f7f5;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.rover-gate-btn {
+  --accent: var(--pal-terracotta);
+  --accent-contrast: #ffffff;
+  min-width: 210px;
+}
+.glas-ar-select {
+  min-height: 46px;
+  max-width: 280px;
+  padding: 8px 14px;
+  border-radius: 14px;
+  border: 1.5px solid rgba(63, 107, 118, 0.45);
+  background: #f4efe6;
+  color: var(--pal-earth);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.glas-ar-select:focus-visible {
+  outline: 3px solid var(--pal-teal);
+  outline-offset: 2px;
+}
+
+.glas-gallery-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  min-height: 46px;
+  padding: 6px 14px 6px 6px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(144, 118, 89, 0.36);
+  background: #f4efe6;
+  color: var(--pal-earth);
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.glas-gallery-pill img {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1px solid rgba(95, 58, 30, 0.25);
+}
+
+.glas-gallery-pill[data-active='true'] {
+  background: var(--pal-teal);
+  border-color: var(--pal-teal);
+  color: #ffffff;
+  box-shadow: 0 6px 14px -4px rgba(63, 107, 118, 0.38);
+}
+
+.glas-exhibit-showcase {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 18px;
+  align-items: center;
+}
+
+@media (min-width: 640px) {
+  .glas-exhibit-showcase {
+    grid-template-columns: minmax(220px, 310px) 1fr;
+    gap: 22px;
+  }
+}
+
+.glas-exhibit-frame {
+  padding: 8px;
+  border-radius: 20px;
+  background: linear-gradient(145deg, #e8dfd0 0%, #d6c8b2 100%);
+  border: 2px solid rgba(95, 58, 30, 0.35);
+  box-shadow:
+    0 12px 24px -8px rgba(59, 34, 16, 0.22),
+    inset 0 0 0 3px #fbfaf6;
+}
+
+.glas-exhibit-photo {
+  width: 100%;
+  height: 220px;
+  object-fit: cover;
+  border-radius: 14px;
+  display: block;
+}
+
+.glas-exhibit-info {
+  display: grid;
+  gap: 8px;
+}
+
+.glas-exhibit-cat {
+  width: fit-content;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(145, 74, 56, 0.12);
+  border: 1px solid rgba(145, 74, 56, 0.3);
+  color: var(--pal-terracotta);
+  font-size: 0.78rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.glas-exhibit-info h2 {
+  font-size: clamp(1.3rem, 2.8vw, 1.65rem);
+  font-weight: 800;
+  color: var(--pal-earth);
+  line-height: 1.2;
+}
+
+.glas-exhibit-meta {
+  font-size: 0.92rem;
+  color: var(--pal-teal);
+}
+
+.glas-exhibit-desc {
+  color: var(--ink);
+  font-size: 0.96rem;
+  line-height: 1.52;
+}
+
+.glas-exhibit-nav-btns {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.glas-exhibit-counter {
+  font-size: 0.88rem;
+  font-weight: 800;
+  color: var(--ink-muted);
+  padding: 0 4px;
+}
+/* Optimizare Tabletă pentru Chat, Cameră & Misiune */
+@media (min-width: 640px) and (max-width: 1180px) {
+  .glas-chat-page {
+    padding: 16px 22px;
+  }
+
+  .glas-chat {
+    max-width: 920px;
+    gap: 16px;
+  }
+
+  .glas-messages {
+    min-height: 210px;
+    max-height: clamp(230px, 38dvh, 340px);
+    overflow-y: auto;
+    scroll-behavior: smooth;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .glas-chip-btn {
+    min-height: 48px;
+    padding: 10px 18px;
+    font-size: 0.96rem;
+  }
+
+  .glas-form input {
+    min-height: 52px;
+    font-size: 16px;
+  }
+
+  .glas-sign-video {
+    max-height: 260px;
+  }
+
+  .glas-answer-card {
+    min-height: 74px;
+    padding: 16px 18px;
+  }
+
+  .glas-step {
+    padding: 15px 16px;
+  }
+}
+/* =========================================================
+   JOC „GĂSEȘTE DIFERENȚELE” PENTRU COPIL (OPTIMIZAT TABLETĂ)
+   ========================================================= */
+.glas-diff-board {
+  margin-top: 16px;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+}
+
+@media (min-width: 640px) {
+  .glas-diff-board {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+  }
+}
+
+.glas-diff-card {
+  margin: 0;
+  padding: 10px;
+  border-radius: 20px;
+  background: #ffffff;
+  border: 2px solid rgba(145, 74, 56, 0.34);
+  box-shadow: 0 10px 22px -8px rgba(59, 34, 16, 0.14);
+  display: grid;
+  gap: 8px;
+}
+
+.glas-diff-card figcaption {
+  text-align: center;
+  font-size: 0.9rem;
+  font-weight: 800;
+  color: var(--pal-earth);
+}
+
+.glas-diff-img-wrap {
+  position: relative;
+  overflow: hidden;
+  border-radius: 14px;
+  aspect-ratio: 4 / 3;
+  background: #ebe6dc;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.glas-diff-img-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.glas-diff-interactive {
+  cursor: pointer;
+}
+
+.glas-diff-modified-base {
+  filter: contrast(1.04) saturate(1.06);
+}
+
+.glas-diff-hotspot {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 56px;
+  height: 56px;
+  padding: 4px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  background: transparent;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  transition: transform 0.18s ease, box-shadow 0.2s ease, background 0.2s ease;
+}
+
+.glas-diff-svg {
+  width: 38px;
+  height: 38px;
+  opacity: 0.86;
+  filter: drop-shadow(0 1px 2px rgba(25, 16, 8, 0.35));
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+
+.glas-diff-hotspot[data-found='true'] .glas-diff-svg {
+  opacity: 1;
+}
+
+.glas-diff-check {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #22c55e;
+  color: #ffffff;
+  font-size: 0.78rem;
+  font-weight: 900;
+  display: grid;
+  place-items: center;
+  border: 2px solid #ffffff;
+}
+
+/* =========================================================
+   QUIZ GRILĂ STIL GOOGLE FORMS PENTRU ADULT
+   ========================================================= */
+.glas-forms-list {
+  margin-top: 16px;
+  display: grid;
+  gap: 16px;
+}
+
+.glas-forms-card {
+  margin: 0;
+  padding: 18px 20px;
+  border-radius: 20px;
+  background: #ffffff;
+  border: 1.5px solid rgba(95, 58, 30, 0.28);
+  border-top: 5px solid var(--pal-earth);
+  box-shadow: 0 6px 16px -6px rgba(59, 34, 16, 0.1);
+}
+
+.glas-forms-question {
+  font-size: 1.04rem;
+  font-weight: 800;
+  color: var(--pal-earth);
+  margin-bottom: 12px;
+  line-height: 1.45;
+}
+
+.glas-forms-options {
+  display: grid;
+  gap: 10px;
+}
+
+.glas-forms-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1.5px solid rgba(144, 118, 89, 0.34);
+  background: #faf8f4;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.glas-forms-option:hover {
+  border-color: var(--pal-teal);
+  background: #f2f7f8;
+}
+
+.glas-forms-option input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.glas-forms-radio-dot {
+  width: 22px;
+  height: 22px;
+  margin-top: 2px;
+  border-radius: 50%;
+  border: 2px solid var(--pal-sand);
+  background: #ffffff;
+  flex-shrink: 0;
+  position: relative;
+}
+
+.glas-forms-option[data-state='selected'] {
+  border-color: var(--pal-teal);
+  background: #e7f1f3;
+}
+
+.glas-forms-option[data-state='selected'] .glas-forms-radio-dot {
+  border-color: var(--pal-teal);
+  background: radial-gradient(circle, var(--pal-teal) 45%, #ffffff 52%);
+}
+
+.glas-forms-option[data-state='correct'] {
+  border-color: #2e7d32;
+  background: #eaf6ec;
+}
+
+.glas-forms-option[data-state='correct'] .glas-forms-radio-dot {
+  border-color: #2e7d32;
+  background: radial-gradient(circle, #2e7d32 45%, #ffffff 52%);
+}
+
+.glas-forms-option[data-state='wrong'] {
+  border-color: var(--pal-terracotta);
+  background: #fbeae7;
+}
+
+.glas-forms-option[data-state='wrong'] .glas-forms-radio-dot {
+  border-color: var(--pal-terracotta);
+  background: radial-gradient(circle, var(--pal-terracotta) 45%, #ffffff 52%);
+}
+
+.glas-forms-option-text {
+  font-size: 0.95rem;
+  line-height: 1.48;
+  color: var(--ink);
+}
+
+.glas-forms-explanation {
+  margin-top: 12px;
+  padding: 11px 14px;
+  border-radius: 12px;
+  font-size: 0.9rem;
+  line-height: 1.45;
+  background: #f5efe6;
+  border-left: 4px solid var(--pal-terracotta);
+  color: var(--ink);
+}
+
+.glas-forms-explanation[data-correct='true'] {
+  background: #edf7ee;
+  border-left-color: #2e7d32;
+}

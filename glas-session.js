@@ -1,6 +1,7 @@
-import { createGlasSignTranslator } from './glas-sign.js'
 import { createGlasTts } from './glas-tts.js'
 import { createRoverHardware } from './rover-hardware.js'
+import { createGlasSignTranslator } from './glas-sign.js'
+import { MsEdgeTTS, OUTPUT_FORMAT } from 'msedge-tts'
 
 const VALID_DESTINATIONS = new Set(['cucuteni-vase'])
 const ACTIVE_TRANSIT_STATUSES = new Set(['requested', 'in_transit'])
@@ -33,6 +34,69 @@ async function readJsonBody(request, maxBytes = 4096) {
   }
 }
 
+function sanitizeTextForTts(raw) {
+  return String(raw || '')
+    .replace(/[*_#`~>]/g, '')
+    .replace(/[\p{Emoji_Presentation}\p{Extended_Pictographic}]/gu, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 1200)
+}
+
+const ttsCache = new Map()
+let ttsQueue = Promise.resolve()
+
+function synthesizeEdgeRomanian(text) {
+  const clean = sanitizeTextForTts(text)
+  if (!clean) return Promise.resolve(Buffer.alloc(0))
+
+  if (ttsCache.has(clean)) {
+    return Promise.resolve(ttsCache.get(clean))
+  }
+
+  const job = ttsQueue.then(async () => {
+    if (ttsCache.has(clean)) return ttsCache.get(clean)
+
+    const edgeTts = new MsEdgeTTS()
+    try {
+      await edgeTts.setMetadata(
+        'ro-RO-AlinaNeural',
+        OUTPUT_FORMAT.AUDIO_24KHZ_48KBITRATE_MONO_MP3,
+      )
+
+      const { audioStream } = edgeTts.toStream(clean, {
+        rate: '+16%',
+        pitch: '+3Hz',
+      })
+
+      const chunks = []
+      for await (const chunk of audioStream) {
+        chunks.push(chunk)
+      }
+      const buffer = Buffer.concat(chunks)
+
+      if (buffer.length > 0) {
+        if (ttsCache.size > 250) {
+          const firstKey = ttsCache.keys().next().value
+          ttsCache.delete(firstKey)
+        }
+        ttsCache.set(clean, buffer)
+      }
+
+      return buffer
+    } finally {
+      try {
+        edgeTts.close?.()
+      } catch {
+        // ignorăm eroarea la închiderea socket-ului
+      }
+    }
+  })
+
+  ttsQueue = job.catch(() => {})
+  return job
+}
+
 export default function glasSession(options = {}) {
   let lastCommandId = 0
 
@@ -53,9 +117,8 @@ export default function glasSession(options = {}) {
     },
   })
 
-  const signTranslator = createGlasSignTranslator(options.env)
   const tts = createGlasTts(options.env)
-
+  const signTranslator = createGlasSignTranslator(options.env)
   session = {
     ...session,
     hardwareMode: hardware.mode,
@@ -217,22 +280,46 @@ export default function glasSession(options = {}) {
         return sendJson(response, 405, { error: 'Metodă neacceptată.' })
       }
       return sendJson(response, 200, {
-        configured: tts.isConfigured,
-        modelId: tts.modelId,
+        configured: true,
+        modelId: 'ro-RO-AlinaNeural',
       })
     })
 
     server.middlewares.use('/api/tts', async (request, response) => {
-      if (request.method !== 'POST') {
+      if (request.method !== 'POST' && request.method !== 'GET') {
         return sendJson(response, 405, { error: 'Metodă neacceptată.' })
       }
 
       try {
-        const { text } = await readJsonBody(request)
-        const audioBuffer = await tts.synthesize(text)
+        let rawText = ''
+        if (request.method === 'GET') {
+          const url = new URL(request.url, 'http://localhost')
+          rawText = url.searchParams.get('text') || ''
+        } else {
+          const body = await readJsonBody(request)
+          rawText = body?.text || ''
+        }
+
+        const cleanText = sanitizeTextForTts(rawText)
+        if (!cleanText) {
+          return sendJson(response, 400, { error: 'Lipsește textul pentru voce.' })
+        }
+
+        let audioBuffer
+        try {
+          audioBuffer = await synthesizeEdgeRomanian(cleanText)
+        } catch {
+          if (tts.isConfigured) {
+            audioBuffer = await tts.synthesize(cleanText)
+          } else {
+            throw new Error('Serviciul vocal AlinaNeural este indisponibil.')
+          }
+        }
+
         response.statusCode = 200
         response.setHeader('Content-Type', 'audio/mpeg')
-        response.setHeader('Cache-Control', 'no-store')
+        response.setHeader('Content-Length', audioBuffer.length)
+        response.setHeader('Cache-Control', 'public, max-age=3600')
         response.end(audioBuffer)
       } catch (error) {
         return sendJson(response, error.statusCode || 502, {
@@ -246,21 +333,14 @@ export default function glasSession(options = {}) {
         return sendJson(response, 405, { error: 'Metodă neacceptată.' })
       }
 
-      const controller = new AbortController()
-      const onClose = () => controller.abort()
-      response.once('close', onClose)
       try {
         const body = await readJsonBody(request, 6 * 1024 * 1024)
-        const result = await signTranslator.translateVideo(body, controller.signal)
-        if (controller.signal.aborted) return
+        const result = await signTranslator.translateVideo(body)
         return sendJson(response, 200, result)
       } catch (error) {
-        if (controller.signal.aborted) return
         return sendJson(response, error.statusCode || 502, {
-          error: error.message || 'Secvența nu a putut fi tradusă.',
+          error: error.message || 'Videoclipul nu a putut fi tradus.',
         })
-      } finally {
-        response.off('close', onClose)
       }
     })
 
@@ -279,6 +359,15 @@ export default function glasSession(options = {}) {
         })
       }
     })
+
+    // Pre-încălzire model AI la pornirea serverului pentru răspuns rapid
+    void signTranslator
+      .chat({
+        question: 'Salut',
+        profile: 'adult',
+        history: [],
+      })
+      .catch(() => {})
 
     server.httpServer?.once('close', () => {
       hardware.dispose()
